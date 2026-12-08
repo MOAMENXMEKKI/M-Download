@@ -1,6 +1,7 @@
 package com.moamenx.mdownload.ui
 
 import android.app.Application
+import android.net.Uri
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -20,6 +21,7 @@ import com.moamenx.mdownload.download.TikTok
 import com.moamenx.mdownload.download.YtDlpEngine
 import com.moamenx.mdownload.util.IconSwitcher
 import com.moamenx.mdownload.util.LinkKinds
+import com.moamenx.mdownload.util.Names
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -61,6 +63,8 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
     var directUrl by mutableStateOf("")
     /** The address after short links are followed. Empty until a link has been read. */
     var expandedUrl by mutableStateOf("")
+    /** The name the file will be saved under, worked out while the link is read. */
+    var resolvedFileName by mutableStateOf("")
         private set
 
     var theme by mutableStateOf(ThemeChoice.from(Prefs.themeName))
@@ -157,6 +161,12 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
                         if (media.isVideo) "Instagram video" else "Instagram photo"
                     }
                     resolvedUploader = media.author.ifBlank { "Instagram" }
+                    resolvedFileName = Names.mediaFileName(
+                        author = media.author,
+                        id = media.code,
+                        site = "Instagram",
+                        extension = if (media.isVideo) "mp4" else "jpg"
+                    )
                     resolvedDuration = 0
                     note = ""
                     if (autoStart) download()
@@ -177,6 +187,12 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
                     directUrl = media.mediaUrl
                     resolvedTitle = media.title.ifBlank { if (media.isVideo) "TikTok video" else "TikTok photo" }
                     resolvedUploader = media.author
+                    resolvedFileName = Names.mediaFileName(
+                        author = media.author,
+                        id = media.videoId.ifBlank { idFromUrl(target) },
+                        site = "TikTok",
+                        extension = if (media.isVideo) "mp4" else "jpg"
+                    )
                     resolvedDuration = 0
                     note = ""
                     if (autoStart) download()
@@ -315,9 +331,42 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch { TaskStore.remove(id) }
     }
 
-    fun clearFinished() {
-        viewModelScope.launch { TaskStore.clearFinished() }
+    /**
+     * Deletes a download for real: the saved file, the staging copy, then the row. Removing
+     * only the row would leave the file sitting on the phone.
+     */
+    fun delete(task: DownloadTask) {
+        viewModelScope.launch {
+            withContext(Dispatchers.IO) { deleteFiles(task) }
+            TaskStore.remove(task.id)
+        }
     }
+
+    /** Clears every finished row, and the files that go with them. */
+    fun clearFinished() {
+        viewModelScope.launch {
+            val finished = tasks.value.filter { !it.state.isActive }
+            withContext(Dispatchers.IO) { finished.forEach { deleteFiles(it) } }
+            TaskStore.clearFinished()
+        }
+    }
+
+    private fun deleteFiles(task: DownloadTask) {
+        val app = getApplication<Application>()
+        val uri = task.outputUri
+        if (uri.startsWith("content://")) {
+            runCatching { app.contentResolver.delete(Uri.parse(uri), null, null) }
+        } else if (uri.startsWith("/")) {
+            runCatching { java.io.File(uri).delete() }
+        }
+        runCatching {
+            java.io.File(java.io.File(app.filesDir, "staging"), task.id.toString()).deleteRecursively()
+        }
+    }
+
+    /** The numeric id at the end of a media address, when the page did not give one. */
+    private fun idFromUrl(url: String): String =
+        Regex("(\\d{8,})").find(url)?.groupValues?.get(1).orEmpty()
 
     fun updateEngine() {
         viewModelScope.launch {
@@ -333,6 +382,7 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
     private fun clearResolved() {
         directUrl = ""
         expandedUrl = ""
+        resolvedFileName = ""
         resolvedTitle = ""
         resolvedUploader = ""
         resolvedDuration = 0

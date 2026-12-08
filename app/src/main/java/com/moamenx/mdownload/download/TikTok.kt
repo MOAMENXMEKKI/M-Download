@@ -17,7 +17,8 @@ object TikTok {
         val title: String,
         val author: String,
         val coverUrl: String,
-        val isVideo: Boolean
+        val isVideo: Boolean,
+        val videoId: String = ""
     )
 
     /** What the page gave us and what the file request answered, for the failure message. */
@@ -41,7 +42,8 @@ object TikTok {
 
     /** Reads the page and returns the media behind it, or null when the page gives nothing. */
     fun resolve(url: String): Media? {
-        val html = runCatching { fetch(url) }.getOrNull()
+        val page = runCatching { fetch(url) }.getOrNull()
+        val html = page?.html
         if (html.isNullOrBlank()) {
             lastTrace = "The page did not load."
             return null
@@ -61,7 +63,9 @@ object TikTok {
         val candidates = listOfNotNull(download, play).filter { it.startsWith("http") }
         if (candidates.isNotEmpty()) {
             val live = firstThatAnswers(candidates, url)
-            if (live != null) return Media(live, title, who, art, isVideo = true)
+            val id = Regex("/video/(\\d+)").find(page?.url.orEmpty())?.groupValues?.get(1)
+                ?: Regex("/video/(\\d+)").find(url)?.groupValues?.get(1).orEmpty()
+            if (live != null) return Media(live, title, who, art, isVideo = true, videoId = id)
             return null
         }
 
@@ -110,7 +114,9 @@ object TikTok {
         WebSession.client.newCall(request).execute().use { it.code }
     }.getOrDefault(-1)
 
-    private fun fetch(url: String): String {
+    private data class Page(val html: String, val url: String)
+
+    private fun fetch(url: String): Page {
         val request = Request.Builder()
             .url(url)
             .header("User-Agent", ShortLinks.MOBILE_USER_AGENT)
@@ -119,7 +125,7 @@ object TikTok {
             .build()
         return WebSession.client.newCall(request).execute().use { response ->
             if (!response.isSuccessful) throw java.io.IOException("TikTok answered HTTP ${response.code}")
-            response.body?.string().orEmpty()
+            Page(response.body?.string().orEmpty(), response.request.url.toString())
         }
     }
 

@@ -43,6 +43,8 @@ data class DownloadTask(
     val thumbUrl: String = "",
     /** The link the person actually gave, so a row can name the site rather than a CDN host. */
     val sourceUrl: String = "",
+    /** What the file is, so it opens in the right app. */
+    val mimeType: String = "",
     val createdAt: Long = System.currentTimeMillis(),
     val updatedAt: Long = System.currentTimeMillis()
 )

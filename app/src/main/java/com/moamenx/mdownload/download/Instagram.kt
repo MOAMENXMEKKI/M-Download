@@ -24,7 +24,8 @@ object Instagram {
         val author: String,
         val coverUrl: String,
         val isVideo: Boolean,
-        val route: String
+        val route: String,
+        val code: String = ""
     )
 
     /** What each route answered, so a failure can be explained instead of guessed at. */
@@ -65,17 +66,17 @@ object Instagram {
 
         fromApi(id)?.let {
             lastTrace = "read from the media info endpoint"
-            return it.copy(route = "api")
+            return it.copy(route = "api", code = code)
         } ?: trace.append("media info: no media; ")
 
         fromEmbed(code)?.let {
             lastTrace = "read from the embed page"
-            return it.copy(route = "embed")
+            return it.copy(route = "embed", code = code)
         } ?: trace.append("embed page: no media; ")
 
         fromPage(code)?.let {
             lastTrace = "read from the page tags"
-            return it.copy(route = "tags")
+            return it.copy(route = "tags", code = code)
         } ?: trace.append("page tags: no media")
 
         lastTrace = trace.toString()

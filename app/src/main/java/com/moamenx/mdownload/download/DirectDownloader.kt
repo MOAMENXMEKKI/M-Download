@@ -23,7 +23,8 @@ object DirectDownloader {
         url: String,
         target: File,
         onProgress: (percent: Int, done: Long, total: Long) -> Unit,
-        isCanceled: () -> Boolean
+        isCanceled: () -> Boolean,
+        onContentType: (String) -> Unit = {}
     ): File {
         val builder = Request.Builder()
             .url(url)
@@ -48,6 +49,7 @@ object DirectDownloader {
                 throw IOException(hint)
             }
             val body = response.body ?: throw IOException("Empty response body")
+            runCatching { onContentType(body.contentType()?.toString().orEmpty()) }
             val total = body.contentLength()
             body.byteStream().use { input ->
                 target.outputStream().use { output ->

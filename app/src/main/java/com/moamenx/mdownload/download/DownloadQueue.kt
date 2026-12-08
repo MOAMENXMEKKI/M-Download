@@ -7,6 +7,7 @@ import com.moamenx.mdownload.data.DownloadKind
 import com.moamenx.mdownload.data.DownloadTask
 import com.moamenx.mdownload.data.TaskState
 import com.moamenx.mdownload.data.TaskStore
+import com.moamenx.mdownload.util.Names
 import java.io.File
 import java.io.IOException
 import java.util.Collections
@@ -85,12 +86,30 @@ object DownloadQueue {
 
             val produced: File = if (task.kind == DownloadKind.FILE) {
                 onProgress(0, 0L, 0L, 0L)
-                DirectDownloader.download(
+                var contentType = ""
+                val target = File(workDir, task.fileName.ifBlank { nameForDirectLink(task.url) })
+                val fetched = DirectDownloader.download(
                     url = task.url,
-                    target = File(workDir, nameForDirectLink(task.url)),
+                    target = target,
                     onProgress = { percent, done, total -> onProgress(percent, done, total, 0L) },
-                    isCanceled = { isCanceled(task.id) }
+                    isCanceled = { isCanceled(task.id) },
+                    onContentType = { contentType = it }
                 )
+                // A media address usually carries no file name, so the ending comes from what
+                // the server said the file is. Without this a video lands as download.bin.
+                val wantedExtension = Names.extensionFor(contentType, task.url)
+                val named = if (fetched.extension.equals(wantedExtension, ignoreCase = true)) {
+                    fetched
+                } else {
+                    val renamed = File(fetched.parentFile, fetched.nameWithoutExtension + "." + wantedExtension)
+                    if (fetched.renameTo(renamed)) renamed else fetched
+                }
+                task = task.copy(
+                    mimeType = contentType.substringBefore(';').trim().ifBlank {
+                        MediaPublisher.mimeFor(named.name)
+                    }
+                )
+                named
             } else {
                 val processId = "mdownload-${task.id}"
                 currentProcessId = processId
@@ -107,12 +126,17 @@ object DownloadQueue {
                 progress = 100,
                 title = task.title.ifBlank { produced.nameWithoutExtension },
                 fileName = produced.name,
+                mimeType = task.mimeType.ifBlank { MediaPublisher.mimeFor(produced.name) },
                 updatedAt = now()
             )
             TaskStore.update(task)
             onUpdate(task)
 
-            val uri = MediaPublisher.publish(appContext, produced)
+            val uri = MediaPublisher.publish(
+                appContext,
+                produced,
+                mimeType = task.mimeType.ifBlank { MediaPublisher.mimeFor(produced.name) }
+            )
             workDir.deleteRecursively()
 
             task = task.copy(state = TaskState.COMPLETED, outputUri = uri, error = "", updatedAt = now())

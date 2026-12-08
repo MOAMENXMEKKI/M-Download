@@ -18,6 +18,11 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import com.moamenx.mdownload.util.Names
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -55,6 +60,7 @@ fun HomeScreen(
         }.timeInMillis
     }
     val doneToday = tasks.count { it.state == TaskState.COMPLETED && it.updatedAt >= todayStart }
+    var pendingDelete by remember { mutableStateOf<DownloadTask?>(null) }
     val recent = tasks.sortedByDescending { it.updatedAt }.take(4)
 
     LazyColumn(
@@ -124,9 +130,33 @@ fun HomeScreen(
                 task = task,
                 onCancel = { vm.cancel(task.id) },
                 onRetry = { vm.retry(task) },
-                onOpen = { onOpen(task) }
+                onOpen = { onOpen(task) },
+                onDelete = { pendingDelete = task }
             )
         }
+    }
+
+    val doomed = pendingDelete
+    if (doomed != null) {
+        AlertDialog(
+            onDismissRequest = { pendingDelete = null },
+            title = { Text("Delete this download?") },
+            text = {
+                Text(
+                    (doomed.fileName.ifBlank { "This file" }) +
+                        " is removed from the phone as well as from the list. This cannot be undone."
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    vm.delete(doomed)
+                    pendingDelete = null
+                }) { Text("Delete") }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingDelete = null }) { Text("Keep") }
+            }
+        )
     }
 }
 
@@ -211,7 +241,8 @@ fun RecentRow(
     task: DownloadTask,
     onCancel: () -> Unit,
     onRetry: () -> Unit,
-    onOpen: () -> Unit
+    onOpen: () -> Unit,
+    onDelete: () -> Unit
 ) {
     val active = task.state.isActive
     if (active) {
@@ -324,7 +355,7 @@ fun RecentRow(
                 overflow = TextOverflow.Ellipsis
             )
         }
-        Spacer(Modifier.width(10.dp))
+        Spacer(Modifier.width(8.dp))
         when (task.state) {
             TaskState.COMPLETED -> Box(
                 Modifier
@@ -356,19 +387,37 @@ fun RecentRow(
                 foreground = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
+        if (!task.state.isActive) {
+            Spacer(Modifier.width(4.dp))
+            Box(
+                Modifier
+                    .size(36.dp)
+                    .clip(CircleShape)
+                    .clickable(onClick = onDelete),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Glyphs.trash,
+                    contentDescription = "Delete",
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(17.dp)
+                )
+            }
+        }
     }
 }
 
 /** source · quality · size, the way the row reads. */
 private fun rowMeta(task: DownloadTask): String {
     val parts = mutableListOf<String>()
-    sourceOf(task.sourceUrl.ifBlank { task.url })?.let { parts.add(it) }
+    Names.site(task.sourceUrl.ifBlank { task.url }).takeIf { it.isNotBlank() }?.let { parts.add(it) }
     when (task.kind) {
         DownloadKind.AUDIO -> parts.add("Audio")
         DownloadKind.IMAGE -> parts.add("Image")
         DownloadKind.FILE -> Unit
         DownloadKind.VIDEO -> parts.add(if (task.quality == "best") "Max" else task.quality + "p")
     }
+    task.mimeType.substringAfter('/', "").takeIf { it.isNotBlank() }?.let { parts.add(it.uppercase()) }
     if (task.sizeBytes > 0) parts.add(sizeLabel(task.sizeBytes))
     return parts.joinToString(" · ")
 }

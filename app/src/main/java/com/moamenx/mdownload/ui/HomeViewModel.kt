@@ -136,6 +136,9 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             resolving = true
             note = ""
+            // A reason a site reader works out for itself, kept so the engine's generic
+            // fallback sentence cannot bury it later in this same resolve.
+            var specificNote = ""
             // A short share link hides the real address. Follow it first, so the right
             // extractor runs and the app knows what kind of file it is looking at.
             val target = withContext(Dispatchers.IO) {
@@ -172,9 +175,11 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
                     if (autoStart) download()
                     return@launch
                 }
-                // Every route came back empty: say what that means, plainly.
-                note = "This post needs a signed-in account. Instagram only serves it to a logged-in " +
+                // Every route came back empty: say what that means, plainly. Kept aside so the
+                // engine's generic fallback cannot bury the reason the reader established.
+                specificNote = "This post needs a signed-in account. Instagram only serves it to a logged-in " +
                     "browser, and the app has no cookies for it."
+                note = specificNote
             }
 
             // TikTok hands its own page the playable file, so it is read here first; the
@@ -201,7 +206,8 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
                     return@launch
                 }
                 // The page gave no file: say why, in the app's own words rather than a bare retry.
-                note = TikTok.lastError.ifBlank { "TikTok gave no file for this post." }
+                specificNote = TikTok.lastError.ifBlank { "TikTok gave no file for this post." }
+                note = specificNote
             }
 
             if (Pinterest.isPinterest(target)) {
@@ -239,7 +245,13 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
             resolvedTitle = info?.title.orEmpty()
             resolvedUploader = info?.uploader.orEmpty()
             resolvedDuration = info?.durationSeconds ?: 0
-            note = if (info == null) YtDlpEngine.lastError.orEmpty() else ""
+            val engineNote = YtDlpEngine.lastError.orEmpty()
+            note = if (info == null) {
+                // A reason a site reader already established beats the engine's generic
+                // signed-in sentence, which is the one it reaches for whenever it is stuck.
+                if (specificNote.isNotBlank() && engineNote.contains("signed-in account")) specificNote
+                else engineNote.ifBlank { specificNote }
+            } else ""
             if (autoStart && info != null) download()
         }
     }

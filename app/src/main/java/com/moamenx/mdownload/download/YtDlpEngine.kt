@@ -21,6 +21,14 @@ data class LinkInfo(
  */
 object YtDlpEngine {
 
+    /**
+     * What a desktop Chrome sends. Facebook serves the video to this identity and refuses
+     * the phone one, so the two are kept apart and chosen per link.
+     */
+    private const val DESKTOP_USER_AGENT =
+        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) " +
+            "Chrome/126.0.0.0 Safari/537.36"
+
     @Volatile
     private var ready = false
 
@@ -49,7 +57,7 @@ object YtDlpEngine {
             val request = YoutubeDLRequest(url)
             request.addOption("--no-playlist")
             request.addOption("--no-warnings")
-            addBrowserIdentity(request)
+            addBrowserIdentity(request, url)
             val info = YoutubeDL.getInstance().getInfo(request)
             if (info == null) {
                 lastError = "The engine returned nothing for this link."
@@ -70,11 +78,20 @@ object YtDlpEngine {
 
     /**
      * These sites hand different HTML to different clients, so the engine goes out looking
-     * like a phone browser rather than like a script.
+     * like a real browser rather than like a script. Which browser depends on the site:
+     * Facebook answers a phone identity with an error page and no video data, while a
+     * desktop identity still gets the video, so Facebook is asked as a desktop.
      */
-    private fun addBrowserIdentity(request: YoutubeDLRequest) {
-        request.addOption("--user-agent", ShortLinks.MOBILE_USER_AGENT)
+    private fun addBrowserIdentity(request: YoutubeDLRequest, url: String) {
+        request.addOption("--user-agent", identityFor(url))
         request.addOption("--add-header", "Accept-Language:${ShortLinks.ACCEPT_LANGUAGE}")
+    }
+
+    private fun identityFor(url: String): String {
+        val host = runCatching { java.net.URI(url).host.orEmpty().lowercase() }.getOrDefault("")
+        val facebook = host == "fb.watch" || host == "fb.com" ||
+            host.endsWith(".fb.watch") || host.endsWith(".fb.com") || host.contains("facebook.")
+        return if (facebook) DESKTOP_USER_AGENT else ShortLinks.MOBILE_USER_AGENT
     }
 
     /**
@@ -91,6 +108,8 @@ object YtDlpEngine {
             lower.contains("cookies") || lower.contains("log in") || lower.contains("login") ||
                 lower.contains("sign in") || lower.contains("empty media response") ->
                 "This post needs a signed-in account. The site only serves the file to a logged-in browser, so the app cannot fetch it without cookies."
+            lower.contains("cannot parse data") ->
+                "The site did not send the video data for this post. On Facebook that usually means the post is friends-only, or the site is asking for a login."
             lower.contains("private") -> "This post is private, so there is no file to download."
             lower.contains("not available") || lower.contains("unavailable") || lower.contains("removed") ->
                 "This post is no longer available on the site."
@@ -135,7 +154,7 @@ object YtDlpEngine {
         val request = YoutubeDLRequest(url)
         request.addOption("--no-playlist")
         request.addOption("--no-mtime")
-        addBrowserIdentity(request)
+        addBrowserIdentity(request, url)
         request.addOption("-o", File(targetDir, "%(title).100B.%(ext)s").absolutePath)
 
         when (kind) {

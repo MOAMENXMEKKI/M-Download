@@ -13,8 +13,7 @@ import java.util.concurrent.TimeUnit
  */
 object DirectDownloader {
 
-    private const val USER_AGENT =
-        "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Mobile Safari/537.36"
+    private const val USER_AGENT = ShortLinks.MOBILE_USER_AGENT
 
     private val client: OkHttpClient = OkHttpClient.Builder()
         .connectTimeout(30, TimeUnit.SECONDS)
@@ -27,13 +26,28 @@ object DirectDownloader {
         onProgress: (percent: Int, done: Long, total: Long) -> Unit,
         isCanceled: () -> Boolean
     ): File {
-        val request = Request.Builder()
+        val builder = Request.Builder()
             .url(url)
             .header("User-Agent", USER_AGENT)
-            .build()
+            .header("Accept-Language", ShortLinks.ACCEPT_LANGUAGE)
+        // Some media CDNs hand the file only to a request that looks like it came from the site.
+        when {
+            url.contains("tiktok", true) -> builder.header("Referer", "https://www.tiktok.com/")
+            url.contains("pinimg", true) -> builder.header("Referer", "https://www.pinterest.com/")
+            url.contains("cdninstagram", true) || url.contains("fbcdn", true) ->
+                builder.header("Referer", "https://www.instagram.com/")
+        }
+        val request = builder.build()
 
         client.newCall(request).execute().use { response ->
-            if (!response.isSuccessful) throw IOException("Server answered HTTP ${response.code}")
+            if (!response.isSuccessful) {
+                val hint = when (response.code) {
+                    401, 403 -> "The site refused the file request (${response.code}). That usually means the network is blocked by the site; try again on mobile data."
+                    404 -> "The file is gone (404)."
+                    else -> "The site answered HTTP ${response.code}."
+                }
+                throw IOException(hint)
+            }
             val body = response.body ?: throw IOException("Empty response body")
             val total = body.contentLength()
             body.byteStream().use { input ->

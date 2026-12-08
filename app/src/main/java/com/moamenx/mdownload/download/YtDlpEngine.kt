@@ -2,6 +2,7 @@ package com.moamenx.mdownload.download
 
 import android.content.Context
 import com.moamenx.mdownload.data.DownloadKind
+import com.moamenx.mdownload.data.Prefs
 import com.yausername.ffmpeg.FFmpeg
 import com.yausername.youtubedl_android.YoutubeDL
 import com.yausername.youtubedl_android.YoutubeDLRequest
@@ -48,10 +49,13 @@ object YtDlpEngine {
             val request = YoutubeDLRequest(url)
             request.addOption("--no-playlist")
             request.addOption("--no-warnings")
+            addBrowserIdentity(request)
             val info = YoutubeDL.getInstance().getInfo(request)
             if (info == null) {
+                lastError = "The engine returned nothing for this link."
                 null
             } else {
+                lastError = null
                 LinkInfo(
                     title = info.title.orEmpty(),
                     durationSeconds = info.duration,
@@ -59,9 +63,60 @@ object YtDlpEngine {
                 )
             }
         } catch (t: Throwable) {
+            lastError = friendlyError(t.message)
             null
         }
     }
+
+    /**
+     * These sites hand different HTML to different clients, so the engine goes out looking
+     * like a phone browser rather than like a script.
+     */
+    private fun addBrowserIdentity(request: YoutubeDLRequest) {
+        request.addOption("--user-agent", ShortLinks.MOBILE_USER_AGENT)
+        request.addOption("--add-header", "Accept-Language:${ShortLinks.ACCEPT_LANGUAGE}")
+    }
+
+    /**
+     * Turns yt-dlp's raw error into something a person can act on. "No media file here" was
+     * wrong for a post that simply needs an account.
+     */
+    fun friendlyError(message: String?): String {
+        val raw = message.orEmpty().trim()
+        val lower = raw.lowercase()
+        val first = raw.lineSequence().firstOrNull { it.startsWith("ERROR", true) }
+            ?: raw.lineSequence().firstOrNull().orEmpty()
+        return when {
+            raw.isBlank() -> ""
+            lower.contains("cookies") || lower.contains("log in") || lower.contains("login") ||
+                lower.contains("sign in") || lower.contains("empty media response") ->
+                "This post needs a signed-in account. The site only serves the file to a logged-in browser, so the app cannot fetch it without cookies."
+            lower.contains("private") -> "This post is private, so there is no file to download."
+            lower.contains("not available") || lower.contains("unavailable") || lower.contains("removed") ->
+                "This post is no longer available on the site."
+            lower.contains("unsupported url") -> "The engine does not recognise this site."
+            lower.contains("http error 404") -> "That page is gone; the site answered 404."
+            else -> "The engine could not read this link: " + first.take(180)
+        }
+    }
+
+    /**
+     * yt-dlp has to keep up with the sites, so a fresh build is pulled in the background at
+     * start up. Without this an old engine simply stops reading TikTok and Instagram.
+     */
+    fun ensureEngineFresh(context: Context) {
+        if (!ready) return
+        val age = System.currentTimeMillis() - Prefs.engineUpdatedAt
+        if (age in 0 until FRESH_MS) return
+        runCatching {
+            YoutubeDL.getInstance().updateYoutubeDL(context)
+            ready = false
+            init(context)
+            Prefs.engineUpdatedAt = System.currentTimeMillis()
+        }
+    }
+
+    private const val FRESH_MS = 3L * 24 * 60 * 60 * 1000
 
     /**
      * Downloads one link into [targetDir]. Progress arrives as 0..100.
@@ -80,6 +135,7 @@ object YtDlpEngine {
         val request = YoutubeDLRequest(url)
         request.addOption("--no-playlist")
         request.addOption("--no-mtime")
+        addBrowserIdentity(request)
         request.addOption("-o", File(targetDir, "%(title).100B.%(ext)s").absolutePath)
 
         when (kind) {

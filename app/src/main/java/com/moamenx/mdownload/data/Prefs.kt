@@ -51,6 +51,13 @@ object Prefs {
             if (ready()) sp.edit().putString(KEY_ICON, value).apply()
         }
 
+    /** When the engine last pulled a fresh yt-dlp build, so it does not do it on every launch. */
+    var engineUpdatedAt: Long
+        get() = if (ready()) sp.getLong(KEY_ENGINE_UPDATED, 0L) else 0L
+        set(value) {
+            if (ready()) sp.edit().putLong(KEY_ENGINE_UPDATED, value).apply()
+        }
+
     /** When false, a clipboard link is still filled in and read, but never started by itself. */
     var autoDownload: Boolean
         get() = if (ready()) sp.getBoolean(KEY_AUTO_DOWNLOAD, true) else true
@@ -119,5 +126,6 @@ object Prefs {
 
     private const val KEY_LAST_INTAKE = "last_intake"
     private const val KEY_LAST_INTAKE_AT = "last_intake_at"
+    private const val KEY_ENGINE_UPDATED = "engine_updated_at"
     private const val KEY_AUTO_DOWNLOAD = "auto_download"
 }

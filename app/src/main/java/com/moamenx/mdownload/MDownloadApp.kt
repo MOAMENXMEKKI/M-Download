@@ -16,5 +16,6 @@ class MDownloadApp : Application() {
         IconSwitcher.apply(this, Prefs.iconName)
         TaskStore.init(this)
         DownloadQueue.init(this)
+        Thread { runCatching { YtDlpEngine.ensureEngineFresh(this) } }.start()
     }
 }

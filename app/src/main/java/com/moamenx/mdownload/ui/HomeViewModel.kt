@@ -14,6 +14,8 @@ import com.moamenx.mdownload.data.TaskStore
 import com.moamenx.mdownload.download.DownloadQueue
 import com.moamenx.mdownload.download.LinkInfo
 import com.moamenx.mdownload.download.Pinterest
+import com.moamenx.mdownload.download.ShortLinks
+import com.moamenx.mdownload.download.TikTok
 import com.moamenx.mdownload.download.YtDlpEngine
 import com.moamenx.mdownload.util.IconSwitcher
 import com.moamenx.mdownload.util.LinkKinds
@@ -56,6 +58,8 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Set when a link resolves to a direct file (Pinterest pins), empty otherwise. */
     var directUrl by mutableStateOf("")
+    /** The address after short links are followed. Empty until a link has been read. */
+    var expandedUrl by mutableStateOf("")
         private set
 
     var theme by mutableStateOf(ThemeChoice.from(Prefs.themeName))
@@ -124,12 +128,42 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
         val link = url.trim()
         if (link.isEmpty()) return
         val token = ++resolveToken
-        if (Pinterest.isPinterest(link)) {
-            viewModelScope.launch {
-                resolving = true
-                note = ""
+        viewModelScope.launch {
+            resolving = true
+            note = ""
+            // A short share link hides the real address. Follow it first, so the right
+            // extractor runs and the app knows what kind of file it is looking at.
+            val target = withContext(Dispatchers.IO) {
+                if (ShortLinks.isShort(link)) ShortLinks.expand(link) else link
+            }
+            if (token != resolveToken) return@launch
+            expandedUrl = target
+            val detected = LinkKinds.detect(target)
+            if (detected != kind) {
+                kind = detected
+                quality = "best"
+            }
+
+            // TikTok hands its own page the playable file, so it is read here first; the
+            // engine still runs as the fallback when the page gives nothing.
+            if (kind != DownloadKind.AUDIO && TikTok.isTikTok(target)) {
+                val media = withContext(Dispatchers.IO) { TikTok.resolve(target) }
+                if (token != resolveToken) return@launch
+                if (media != null) {
+                    resolving = false
+                    directUrl = media.mediaUrl
+                    resolvedTitle = media.title.ifBlank { if (media.isVideo) "TikTok video" else "TikTok photo" }
+                    resolvedUploader = media.author
+                    resolvedDuration = 0
+                    note = ""
+                    if (autoStart) download()
+                    return@launch
+                }
+            }
+
+            if (Pinterest.isPinterest(target)) {
                 val media = withContext(Dispatchers.IO) {
-                    Pinterest.resolve(link, preferVideo = kind == DownloadKind.VIDEO)
+                    Pinterest.resolve(target, preferVideo = kind == DownloadKind.VIDEO)
                 }
                 if (token != resolveToken) return@launch
                 resolving = false
@@ -143,21 +177,20 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
                     note = ""
                     if (autoStart) download()
                 }
+                return@launch
             }
-            return
-        }
-        if (kind == DownloadKind.FILE) {
-            resolvedTitle = link.substringAfterLast('/').substringBefore('?').ifBlank { link }
-            resolvedUploader = ""
-            resolvedDuration = 0
-            note = ""
-            if (autoStart) download()
-            return
-        }
-        viewModelScope.launch {
-            resolving = true
-            note = ""
-            val info = withContext(Dispatchers.IO) { YtDlpEngine.resolveInfo(link) }
+
+            if (kind == DownloadKind.FILE) {
+                resolvedTitle = target.substringAfterLast('/').substringBefore('?').ifBlank { target }
+                resolvedUploader = ""
+                resolvedDuration = 0
+                note = ""
+                resolving = false
+                if (autoStart) download()
+                return@launch
+            }
+
+            val info = withContext(Dispatchers.IO) { YtDlpEngine.resolveInfo(target) }
             if (token != resolveToken) return@launch
             resolving = false
             resolvedTitle = info?.title.orEmpty()
@@ -174,10 +207,11 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
         // A verified direct file (a Pinterest pin) is fetched as a plain file, so the
         // engine never touches it and the verified URL is exactly what gets downloaded.
         val direct = directUrl.isNotBlank()
+        val target = expandedUrl.ifBlank { link }
         Prefs.markHandled(link)
         val task = DownloadTask(
             id = 0,
-            url = if (direct) directUrl else link,
+            url = if (direct) directUrl else target,
             title = resolvedTitle.ifBlank { hostLabel(link) },
             kind = if (direct) DownloadKind.FILE else kind,
             quality = quality,
@@ -275,6 +309,7 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
 
     private fun clearResolved() {
         directUrl = ""
+        expandedUrl = ""
         resolvedTitle = ""
         resolvedUploader = ""
         resolvedDuration = 0

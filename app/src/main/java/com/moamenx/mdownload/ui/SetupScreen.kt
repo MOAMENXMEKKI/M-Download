@@ -4,6 +4,8 @@ import android.graphics.BitmapFactory
 import androidx.compose.foundation.background
 import com.moamenx.mdownload.util.IconSwitcher
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -345,13 +347,16 @@ private fun IconPickerCard(vm: HomeViewModel) {
             SectionLabel("Launcher icon")
             Spacer(Modifier.height(4.dp))
             Text(
-                text = "A white M on the colour you pick. Android swaps the icon through a launcher alias, " +
+                text = "The green arrow, or a white M on the colour you pick. Android swaps the icon through a launcher alias, " +
                     "so a few launchers keep the old one until you remove the shortcut and add it again.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             Spacer(Modifier.height(14.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(14.dp),
+                modifier = Modifier.horizontalScroll(rememberScrollState())
+            ) {
                 IconSwitcher.variants.forEach { variant ->
                     val selected = variant == vm.iconName
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -406,6 +411,7 @@ private fun IconPreview(variant: String) {
 }
 
 private fun foregroundRes(variant: String): Int = when (variant) {
+    "green_arrow" -> R.mipmap.ic_launcher_green
     "monoline_lightblue" -> R.mipmap.ic_launcher_monoline_lightblue_foreground
     "integrated_mint" -> R.mipmap.ic_launcher_integrated_mint_foreground
     "integrated_lightblue" -> R.mipmap.ic_launcher_integrated_lightblue_foreground
@@ -413,6 +419,7 @@ private fun foregroundRes(variant: String): Int = when (variant) {
 }
 
 private fun iconBackground(variant: String): Color = when (variant) {
+    "green_arrow" -> Color(0xFF0A5C46)
     "monoline_lightblue", "integrated_lightblue" -> Color(0xFFBEE7F5)
     else -> Color(0xFFBFF0DC)
 }

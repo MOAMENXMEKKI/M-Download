@@ -46,7 +46,7 @@ object Prefs {
         }
 
     var iconName: String
-        get() = if (ready()) sp.getString(KEY_ICON, "monoline_mint") ?: "monoline_mint" else "violet"
+        get() = if (ready()) sp.getString(KEY_ICON, "green_arrow") ?: "green_arrow" else "green_arrow"
         set(value) {
             if (ready()) sp.edit().putString(KEY_ICON, value).apply()
         }

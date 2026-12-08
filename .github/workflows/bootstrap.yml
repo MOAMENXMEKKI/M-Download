@@ -16,8 +16,10 @@ jobs:
           if [ ${#files[@]} -eq 0 ]; then echo "nothing to unpack"; exit 0; fi
           for f in "${files[@]}"; do tar xzf "$f"; rm -f "$f"; done
           rm -f .github/workflows/bootstrap.yml
+          rm -f .github/workflows/build.yml
           git config user.name "M Download"
           git config user.email "m-download@users.noreply.github.com"
+          git checkout -B main
           git add -A
           git commit -m "M Download 0.1: full project"
-          git push
+          git push origin main

@@ -70,21 +70,22 @@ jobs:
       - name: Publish the GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v0.1.1
-          name: M Download 0.1.1
+          tag_name: v0.1.2
+          name: M Download 0.1.2
           body: |
             Signed release build of M Download.
 
-            What changed in 0.1.1:
-            - Setup opens again. The launcher icon preview no longer asks Compose to draw an
-              adaptive icon, which is what crashed that screen.
-            - The clipboard is read every time the app comes back to the foreground, including
-              when it only regains window focus, and the duplicate check is time bound so a link
-              you copied again is taken again.
-            - A visible Paste from clipboard button sits under the link field, so the one tap
-              path is always there.
-            - The header photo is gone. The home screen starts with the link field and shows the
-              details right below it.
+            What changed in 0.1.2:
+            - The home screen follows the new layout: app header, a big Downloads title with
+              today's count, one paste card with the mode switch inside it, then Recent rows.
+            - Every download shows real progress where it happens: thumbnail, filename, size,
+              speed, a bar with the percentage, and cancel. No guessing whether it is moving.
+            - A link that was already downloaded does not start again by itself. The app keeps a
+              record of the last handled links, so a shared link that stays in the clipboard
+              cannot re-download on its own. Tap download to get another copy on purpose.
+            - A Files tab lists everything saved, newest first, next to Home and Setup.
+            - Violet is a fourth theme, the indigo and purple palette, and every colour on the new
+              layout comes from the theme, so switching themes repaints all of it.
 
             Highest quality video from YouTube, Instagram, TikTok and Pinterest, audio only when
             you want just the sound, and full resolution images. Paste a link or share one to the

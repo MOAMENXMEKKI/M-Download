@@ -309,10 +309,18 @@ fun RecentRow(
             )
             Spacer(Modifier.height(2.dp))
             Text(
-                text = rowMeta(task),
+                text = if (task.state == TaskState.FAILED && task.error.isNotBlank()) {
+                    task.error
+                } else {
+                    rowMeta(task)
+                },
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
+                color = if (task.state == TaskState.FAILED) {
+                    MaterialTheme.colorScheme.error
+                } else {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                },
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )
         }
@@ -354,7 +362,7 @@ fun RecentRow(
 /** source · quality · size, the way the row reads. */
 private fun rowMeta(task: DownloadTask): String {
     val parts = mutableListOf<String>()
-    sourceOf(task.url)?.let { parts.add(it) }
+    sourceOf(task.sourceUrl.ifBlank { task.url })?.let { parts.add(it) }
     when (task.kind) {
         DownloadKind.AUDIO -> parts.add("Audio")
         DownloadKind.IMAGE -> parts.add("Image")

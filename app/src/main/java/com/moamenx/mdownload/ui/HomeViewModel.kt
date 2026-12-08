@@ -13,6 +13,7 @@ import com.moamenx.mdownload.data.TaskState
 import com.moamenx.mdownload.data.TaskStore
 import com.moamenx.mdownload.download.DownloadQueue
 import com.moamenx.mdownload.download.LinkInfo
+import com.moamenx.mdownload.download.Instagram
 import com.moamenx.mdownload.download.Pinterest
 import com.moamenx.mdownload.download.ShortLinks
 import com.moamenx.mdownload.download.TikTok
@@ -142,6 +143,28 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
             if (detected != kind) {
                 kind = detected
                 quality = "best"
+            }
+
+            // Instagram hides its media behind a logged-in client, so the three routes a web
+            // client uses are tried in order before the engine is asked at all.
+            if (kind != DownloadKind.AUDIO && Instagram.isInstagram(target)) {
+                val media = withContext(Dispatchers.IO) { Instagram.resolve(target) }
+                if (token != resolveToken) return@launch
+                if (media != null) {
+                    resolving = false
+                    directUrl = media.mediaUrl
+                    resolvedTitle = media.title.ifBlank {
+                        if (media.isVideo) "Instagram video" else "Instagram photo"
+                    }
+                    resolvedUploader = media.author.ifBlank { "Instagram" }
+                    resolvedDuration = 0
+                    note = ""
+                    if (autoStart) download()
+                    return@launch
+                }
+                // Every route came back empty: say what that means, plainly.
+                note = "This post needs a signed-in account. Instagram only serves it to a logged-in " +
+                    "browser, and the app has no cookies for it."
             }
 
             // TikTok hands its own page the playable file, so it is read here first; the

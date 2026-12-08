@@ -41,6 +41,8 @@ data class DownloadTask(
     val speedBps: Long = 0,
     /** A picture to show next to the file while it downloads, when the link has one. */
     val thumbUrl: String = "",
+    /** The link the person actually gave, so a row can name the site rather than a CDN host. */
+    val sourceUrl: String = "",
     val createdAt: Long = System.currentTimeMillis(),
     val updatedAt: Long = System.currentTimeMillis()
 )

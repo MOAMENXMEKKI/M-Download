@@ -15,8 +15,7 @@ object DirectDownloader {
 
     private const val USER_AGENT = ShortLinks.MOBILE_USER_AGENT
 
-    private val client: OkHttpClient = OkHttpClient.Builder()
-        .connectTimeout(30, TimeUnit.SECONDS)
+    private val client: OkHttpClient = WebSession.client.newBuilder()
         .readTimeout(0, TimeUnit.SECONDS)
         .build()
 

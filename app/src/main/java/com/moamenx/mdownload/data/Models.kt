@@ -33,6 +33,8 @@ data class DownloadTask(
     val fileName: String = "",
     val outputUri: String = "",
     val error: String = "",
+    /** Final file size once the download finished. 0 while unknown. */
+    val sizeBytes: Long = 0,
     val createdAt: Long = System.currentTimeMillis(),
     val updatedAt: Long = System.currentTimeMillis()
 )

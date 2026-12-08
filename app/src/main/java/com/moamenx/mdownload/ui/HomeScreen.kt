@@ -1,12 +1,6 @@
 package com.moamenx.mdownload.ui
 
-import android.content.ClipboardManager
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInVertically
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -18,113 +12,112 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.moamenx.mdownload.data.DownloadKind
 import com.moamenx.mdownload.data.DownloadTask
+import com.moamenx.mdownload.data.TaskState
+import java.util.Calendar
 
 @Composable
-fun HomeScreen(vm: HomeViewModel, onOpen: (DownloadTask) -> Unit) {
+fun HomeScreen(
+    vm: HomeViewModel,
+    onOpen: (DownloadTask) -> Unit,
+    onPaste: () -> Unit,
+    contentPadding: PaddingValues
+) {
     val tasks by vm.tasks.collectAsStateWithLifecycle()
-    val context = LocalContext.current
+    val todayStart = remember {
+        Calendar.getInstance().apply {
+            set(Calendar.HOUR_OF_DAY, 0)
+            set(Calendar.MINUTE, 0)
+            set(Calendar.SECOND, 0)
+            set(Calendar.MILLISECOND, 0)
+        }.timeInMillis
+    }
+    val doneToday = tasks.count { it.state == TaskState.COMPLETED && it.updatedAt >= todayStart }
+    val subtitle = when (doneToday) {
+        0 -> "Ready when you are"
+        1 -> "1 file today"
+        else -> "$doneToday files today"
+    }
 
     LazyColumn(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background),
-        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 26.dp, bottom = 44.dp),
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = contentPadding,
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        item { Header(onUpdateEngine = vm::updateEngine) }
+        item { Header(subtitle) }
 
-        item {
-            Text(
-                text = "Paste a link.\nGet the file.",
-                style = MaterialTheme.typography.displaySmall,
-                color = MaterialTheme.colorScheme.onBackground
-            )
+        vm.clipboardLink?.let { link ->
+            item {
+                ClipboardCard(
+                    link = link,
+                    onUse = vm::useClipboard,
+                    onDismiss = vm::dismissClipboard
+                )
+            }
         }
 
         item {
             PasteCard(
                 value = vm.url,
                 onValueChange = vm::onUrlChange,
-                onPaste = {
-                    val clip = context.getSystemService(ClipboardManager::class.java)?.primaryClip
-                    val text = if (clip != null && clip.itemCount > 0) {
-                        clip.getItemAt(0).text?.toString().orEmpty()
-                    } else {
-                        ""
-                    }
-                    if (text.isNotBlank()) vm.onUrlChange(text.trim())
-                }
+                onPaste = onPaste,
+                onSubmit = { if (vm.url.isNotBlank()) vm.openSheet() }
             )
         }
 
-        item { KindPills(selected = vm.kind, onSelect = vm::onKindChange) }
-
-        if (vm.kind == DownloadKind.VIDEO) {
-            item { QualityPills(selected = vm.quality, onSelect = vm::onQualityChange) }
-        }
-
         item {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                SecondaryButton(
-                    text = if (vm.resolving) "READING" else "READ LINK",
-                    enabled = vm.url.isNotBlank() && !vm.resolving,
-                    modifier = Modifier.weight(0.42f),
-                    onClick = vm::resolve
-                )
-                Box(Modifier.weight(0.58f)) {
-                    PrimaryButton(
-                        text = "DOWNLOAD",
-                        enabled = vm.url.isNotBlank(),
-                        onClick = vm::enqueue
-                    )
-                }
-            }
-        }
-
-        item {
-            AnimatedVisibility(
-                visible = vm.resolvedTitle.isNotBlank() || vm.note.isNotBlank() || vm.resolvedMeta.isNotBlank(),
-                enter = fadeIn() + slideInVertically { it / 4 },
-                exit = fadeOut()
-            ) {
-                PreviewCard(title = vm.resolvedTitle, meta = vm.resolvedMeta, note = vm.note)
-            }
+            SegmentedPills(
+                options = listOf(
+                    DownloadKind.VIDEO to "Video",
+                    DownloadKind.AUDIO to "Audio",
+                    DownloadKind.IMAGE to "Image"
+                ),
+                selected = vm.kind,
+                onSelect = vm::onKindChange
+            )
         }
 
         item {
             Row(
                 Modifier
                     .fillMaxWidth()
-                    .padding(top = 12.dp),
+                    .padding(top = 8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 SectionLabel("Queue", Modifier.weight(1f))
                 if (tasks.any { !it.state.isActive }) {
-                    TextButton(onClick = vm::clearFinished) {
-                        Text(
-                            "CLEAR FINISHED",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.primary
-                        )
-                    }
+                    Text(
+                        text = "CLEAR FINISHED",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(50))
+                            .clickable(onClick = vm::clearFinished)
+                            .padding(horizontal = 10.dp, vertical = 8.dp)
+                    )
                 }
             }
         }
@@ -134,7 +127,7 @@ fun HomeScreen(vm: HomeViewModel, onOpen: (DownloadTask) -> Unit) {
         }
 
         items(tasks, key = { it.id }) { task ->
-            TaskCard(
+            TaskRow(
                 task = task,
                 onCancel = { vm.cancel(task.id) },
                 onRetry = { vm.retry(task) },
@@ -146,86 +139,99 @@ fun HomeScreen(vm: HomeViewModel, onOpen: (DownloadTask) -> Unit) {
 }
 
 @Composable
-private fun Header(onUpdateEngine: () -> Unit) {
+private fun Header(subtitle: String) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Box(
+            Modifier
+                .size(44.dp)
+                .clip(RoundedCornerShape(15.dp))
+                .background(AccentBrush),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                text = "M",
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                color = Color.White
+            )
+        }
+        Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
-            SectionLabel("M Download", color = MaterialTheme.colorScheme.primary)
-            Spacer(Modifier.height(2.dp))
             Text(
-                "Downloader",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-        TextButton(onClick = onUpdateEngine) {
-            Text(
-                "UPDATE ENGINE",
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-    }
-}
-
-@Composable
-private fun SecondaryButton(
-    text: String,
-    enabled: Boolean,
-    modifier: Modifier = Modifier,
-    onClick: () -> Unit
-) {
-    val shape = RoundedCornerShape(18.dp)
-    val foreground = if (enabled) {
-        MaterialTheme.colorScheme.onSurface
-    } else {
-        MaterialTheme.colorScheme.onSurfaceVariant
-    }
-    Box(
-        modifier = modifier
-            .height(56.dp)
-            .clip(shape)
-            .background(MaterialTheme.colorScheme.surface)
-            .border(1.dp, MaterialTheme.colorScheme.outline, shape)
-            .clickable(enabled = enabled, onClick = onClick),
-        contentAlignment = Alignment.Center
-    ) {
-        Text(text, style = MaterialTheme.typography.labelSmall, color = foreground)
-    }
-}
-
-@Composable
-private fun PreviewCard(title: String, meta: String, note: String) {
-    val shape = RoundedCornerShape(22.dp)
-    Column(
-        Modifier
-            .fillMaxWidth()
-            .clip(shape)
-            .background(MaterialTheme.colorScheme.primaryContainer)
-            .padding(18.dp)
-    ) {
-        SectionLabel("Ready", color = MaterialTheme.colorScheme.primary)
-        if (title.isNotBlank()) {
-            Spacer(Modifier.height(8.dp))
-            Text(
-                text = title,
+                text = "M Download",
                 style = MaterialTheme.typography.headlineSmall,
-                color = MaterialTheme.colorScheme.onPrimaryContainer
+                color = MaterialTheme.colorScheme.onBackground
             )
-        }
-        if (meta.isNotBlank()) {
-            Spacer(Modifier.height(6.dp))
             Text(
-                text = meta,
+                text = subtitle,
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
-        if (note.isNotBlank()) {
-            Spacer(Modifier.height(6.dp))
+        Box(
+            Modifier
+                .size(40.dp)
+                .clip(CircleShape)
+                .background(MaterialTheme.colorScheme.primaryContainer),
+            contentAlignment = Alignment.Center
+        ) {
             Text(
-                text = note,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                text = "MM",
+                style = MaterialTheme.typography.labelSmall,
+                color = AccentStart
+            )
+        }
+    }
+}
+
+@Composable
+private fun ClipboardCard(link: String, onUse: () -> Unit, onDismiss: () -> Unit) {
+    FrostedCard {
+        Row(Modifier.padding(start = 16.dp, end = 8.dp, top = 12.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(
+                Modifier
+                    .size(34.dp)
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.primaryContainer),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Glyphs.link,
+                    contentDescription = null,
+                    tint = AccentStart,
+                    modifier = Modifier.size(16.dp)
+                )
+            }
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                SectionLabel("Link in clipboard")
+                Spacer(Modifier.height(2.dp))
+                Text(
+                    text = link,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            Spacer(Modifier.width(8.dp))
+            Text(
+                text = "USE",
+                style = MaterialTheme.typography.labelSmall,
+                color = AccentStart,
+                modifier = Modifier
+                    .clip(RoundedCornerShape(50))
+                    .clickable(onClick = onUse)
+                    .padding(horizontal = 12.dp, vertical = 10.dp)
+            )
+            Icon(
+                imageVector = Icons.Rounded.Close,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier
+                    .size(32.dp)
+                    .clip(CircleShape)
+                    .clickable(onClick = onDismiss)
+                    .padding(8.dp)
             )
         }
     }
@@ -233,26 +239,19 @@ private fun PreviewCard(title: String, meta: String, note: String) {
 
 @Composable
 private fun EmptyState() {
-    val shape = RoundedCornerShape(22.dp)
-    Column(
-        Modifier
-            .fillMaxWidth()
-            .clip(shape)
-            .background(MaterialTheme.colorScheme.surface)
-            .border(1.dp, MaterialTheme.colorScheme.outline, shape)
-            .padding(horizontal = 18.dp, vertical = 22.dp)
-    ) {
-        Text(
-            text = "Nothing in the queue yet.",
-            style = MaterialTheme.typography.titleMedium,
-            color = MaterialTheme.colorScheme.onSurface
-        )
-        Spacer(Modifier.height(8.dp))
-        Text(
-            text = "Video at the best quality, audio only, images, or any direct file link. Share a link into M Download from any app, or paste it above.",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Start
-        )
+    FrostedCard {
+        Column(Modifier.padding(horizontal = 18.dp, vertical = 22.dp)) {
+            Text(
+                text = "Nothing in the queue yet",
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            Spacer(Modifier.height(6.dp))
+            Text(
+                text = "Video at the best quality, audio only, images, or a direct file link. Share a link into M Download from any app, paste it above, or open the page in Browse.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
     }
 }

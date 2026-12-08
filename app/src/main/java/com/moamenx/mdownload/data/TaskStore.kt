@@ -98,6 +98,7 @@ object TaskStore {
         put("fileName", task.fileName)
         put("outputUri", task.outputUri)
         put("error", task.error)
+        put("sizeBytes", task.sizeBytes)
         put("createdAt", task.createdAt)
         put("updatedAt", task.updatedAt)
     }
@@ -113,6 +114,7 @@ object TaskStore {
         fileName = json.optString("fileName"),
         outputUri = json.optString("outputUri"),
         error = json.optString("error"),
+        sizeBytes = json.optLong("sizeBytes"),
         createdAt = json.optLong("createdAt"),
         updatedAt = json.optLong("updatedAt")
     )

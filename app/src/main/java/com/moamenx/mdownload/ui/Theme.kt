@@ -7,6 +7,7 @@ import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
@@ -15,69 +16,84 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 /**
- * The whole palette hangs off one accent. Change [Accent] and the app follows.
- * Light is the default theme; the dark palette is kept for a later switch.
+ * Soft depth palette. Light is the default; the dark set is kept for a later switch.
+ * The accent lives in [AccentStart] and [AccentEnd] so a colour change is two lines.
  */
-val Accent = Color(0xFFFF5C2B)
-val AccentSoft = Color(0x1FFF5C2B)
+val AccentStart = Color(0xFF7B5CFF)
+val AccentEnd = Color(0xFF4E8CFF)
+val Accent = AccentStart
+val Success = Color(0xFF2FC17B)
 
-private val Ink = Color(0xFF14161A)
-private val Muted = Color(0xFF6C7280)
-private val Paper = Color(0xFFF6F5F2)
-private val Card = Color(0xFFFFFFFF)
-private val CardAlt = Color(0xFFEDEBE5)
-private val Line = Color(0xFFE2DFD8)
+private val Ink = Color(0xFF15151F)
+private val InkSoft = Color(0xFF8A8C9B)
+private val Base = Color(0xFFF5F6FB)
+private val CardWhite = Color(0xFFFFFFFF)
+private val FieldGrey = Color(0xFFF1F2F8)
+private val Hairline = Color(0xFFE7E8F0)
 
 private val LightColors = lightColorScheme(
-    primary = Accent,
+    primary = AccentStart,
     onPrimary = Color.White,
-    primaryContainer = AccentSoft,
+    primaryContainer = Color(0xFFEDE9FF),
     onPrimaryContainer = Ink,
-    background = Paper,
+    secondary = AccentEnd,
+    background = Base,
     onBackground = Ink,
-    surface = Card,
+    surface = CardWhite,
     onSurface = Ink,
-    surfaceVariant = CardAlt,
-    onSurfaceVariant = Muted,
-    outline = Line,
-    error = Color(0xFFC0261B)
+    surfaceVariant = FieldGrey,
+    onSurfaceVariant = InkSoft,
+    outline = Hairline,
+    error = Color(0xFFE2483D)
 )
 
 private val DarkColors = darkColorScheme(
-    primary = Accent,
-    onPrimary = Color(0xFF1A0E09),
-    primaryContainer = Color(0x33FF5C2B),
-    onPrimaryContainer = Color(0xFFFFE9E2),
-    background = Color(0xFF0C0D10),
-    onBackground = Color(0xFFF3F2EF),
-    surface = Color(0xFF15171C),
-    onSurface = Color(0xFFF3F2EF),
-    surfaceVariant = Color(0xFF1E2127),
-    onSurfaceVariant = Color(0xFF9BA1AB),
-    outline = Color(0xFF2A2E36),
-    error = Color(0xFFFF6B5E)
+    primary = AccentStart,
+    onPrimary = Color.White,
+    primaryContainer = Color(0x337B5CFF),
+    onPrimaryContainer = Color(0xFFEDEAFF),
+    background = Color(0xFF0D0E13),
+    onBackground = Color(0xFFF2F2F6),
+    surface = Color(0xFF171922),
+    onSurface = Color(0xFFF2F2F6),
+    surfaceVariant = Color(0xFF20232E),
+    onSurfaceVariant = Color(0xFF9CA0AF),
+    outline = Color(0xFF2A2E3A),
+    error = Color(0xFFFF6B60)
 )
+
+/** The soft aurora wash behind the home screen. */
+fun auroraBrush(): Brush = Brush.linearGradient(
+    colors = listOf(
+        Color(0x66C9BDFF),
+        Color(0x4DBFD9FF),
+        Color(0x33FFD7E8)
+    )
+)
+
+val AccentBrush: Brush
+    get() = Brush.linearGradient(colors = listOf(AccentStart, AccentEnd))
 
 private val MDownloadTypography = Typography(
     displaySmall = TextStyle(
         fontFamily = FontFamily.SansSerif,
         fontWeight = FontWeight.Bold,
-        fontSize = 34.sp,
-        lineHeight = 38.sp,
-        letterSpacing = (-0.8).sp
+        fontSize = 30.sp,
+        lineHeight = 36.sp,
+        letterSpacing = (-0.6).sp
     ),
     headlineSmall = TextStyle(
         fontFamily = FontFamily.SansSerif,
-        fontWeight = FontWeight.SemiBold,
-        fontSize = 22.sp,
-        lineHeight = 28.sp,
+        fontWeight = FontWeight.Bold,
+        fontSize = 21.sp,
+        lineHeight = 27.sp,
         letterSpacing = (-0.3).sp
     ),
     titleMedium = TextStyle(
         fontFamily = FontFamily.SansSerif,
         fontWeight = FontWeight.SemiBold,
         fontSize = 16.sp,
-        lineHeight = 22.sp
+        lineHeight = 21.sp
     ),
     bodyMedium = TextStyle(
         fontFamily = FontFamily.SansSerif,
@@ -88,15 +104,15 @@ private val MDownloadTypography = Typography(
     bodySmall = TextStyle(
         fontFamily = FontFamily.SansSerif,
         fontWeight = FontWeight.Normal,
-        fontSize = 12.sp,
-        lineHeight = 16.sp
+        fontSize = 12.5.sp,
+        lineHeight = 17.sp
     ),
     labelSmall = TextStyle(
         fontFamily = FontFamily.SansSerif,
         fontWeight = FontWeight.Bold,
-        fontSize = 11.sp,
+        fontSize = 10.5.sp,
         lineHeight = 14.sp,
-        letterSpacing = 1.4.sp
+        letterSpacing = 1.2.sp
     )
 )
 

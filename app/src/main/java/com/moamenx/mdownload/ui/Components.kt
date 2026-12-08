@@ -7,7 +7,6 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -25,26 +24,33 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.ArrowForward
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
-import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.moamenx.mdownload.data.DownloadKind
 import com.moamenx.mdownload.data.DownloadTask
 import com.moamenx.mdownload.data.TaskState
+
+private val CardShape = RoundedCornerShape(26.dp)
 
 @Composable
 fun SectionLabel(text: String, modifier: Modifier = Modifier, color: Color = MaterialTheme.colorScheme.onSurfaceVariant) {
@@ -57,127 +63,220 @@ fun SectionLabel(text: String, modifier: Modifier = Modifier, color: Color = Mat
 }
 
 @Composable
-fun PasteCard(value: String, onValueChange: (String) -> Unit, onPaste: () -> Unit) {
-    var focused by remember { mutableStateOf(false) }
-    val shape = RoundedCornerShape(22.dp)
-    val borderColor = if (focused) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline
-    BasicTextField(
-        value = value,
-        onValueChange = onValueChange,
-        textStyle = MaterialTheme.typography.bodyMedium.copy(color = MaterialTheme.colorScheme.onSurface),
-        cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
-        maxLines = 3,
-        modifier = Modifier
+fun FrostedCard(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    Box(
+        modifier = modifier
             .fillMaxWidth()
-            .onFocusChanged { focused = it.isFocused },
-        decorationBox = { inner ->
+            .shadow(
+                elevation = 18.dp,
+                shape = CardShape,
+                ambientColor = Color(0x1A6B5CFF),
+                spotColor = Color(0x1F4E8CFF)
+            )
+            .clip(CardShape)
+            .background(MaterialTheme.colorScheme.surface)
+    ) {
+        content()
+    }
+}
+
+@Composable
+fun PasteCard(
+    value: String,
+    onValueChange: (String) -> Unit,
+    onPaste: () -> Unit,
+    onSubmit: () -> Unit
+) {
+    FrostedCard {
+        Column(Modifier.padding(18.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                SectionLabel("Paste a link", Modifier.weight(1f))
+                Row(
+                    Modifier
+                        .clip(RoundedCornerShape(50))
+                        .background(MaterialTheme.colorScheme.surfaceVariant)
+                        .padding(horizontal = 10.dp, vertical = 5.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Box(
+                        Modifier
+                            .size(6.dp)
+                            .clip(CircleShape)
+                            .background(Success)
+                    )
+                    Spacer(Modifier.width(6.dp))
+                    SectionLabel("Auto-detect", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+            Spacer(Modifier.height(14.dp))
             Row(
-                modifier = Modifier
+                Modifier
                     .fillMaxWidth()
-                    .clip(shape)
-                    .background(MaterialTheme.colorScheme.surface)
-                    .border(if (focused) 1.5.dp else 1.dp, borderColor, shape)
-                    .padding(start = 18.dp, end = 8.dp, top = 18.dp, bottom = 18.dp),
+                    .clip(RoundedCornerShape(20.dp))
+                    .background(MaterialTheme.colorScheme.surfaceVariant)
+                    .padding(6.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
+                Box(
+                    Modifier
+                        .size(38.dp)
+                        .clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.surface),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Glyphs.link,
+                        contentDescription = null,
+                        tint = AccentStart,
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
+                Spacer(Modifier.width(10.dp))
                 Box(Modifier.weight(1f)) {
                     if (value.isEmpty()) {
                         Text(
-                            text = "Paste a link from any app",
+                            text = "Paste or share a link",
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
-                    inner()
+                    BasicTextField(
+                        value = value,
+                        onValueChange = onValueChange,
+                        textStyle = MaterialTheme.typography.bodyMedium.copy(color = MaterialTheme.colorScheme.onSurface),
+                        cursorBrush = SolidColor(AccentStart),
+                        maxLines = 2,
+                        modifier = Modifier.fillMaxWidth()
+                    )
                 }
-                TextButton(onClick = onPaste) {
-                    Text("PASTE", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
-                }
+                Spacer(Modifier.width(8.dp))
+                GradientCircleButton(onClick = onSubmit, icon = Glyphs.download)
             }
+            Spacer(Modifier.height(8.dp))
+            Text(
+                text = "PASTE FROM CLIPBOARD",
+                style = MaterialTheme.typography.labelSmall,
+                color = AccentStart,
+                modifier = Modifier
+                    .clip(RoundedCornerShape(50))
+                    .clickable(onClick = onPaste)
+                    .padding(horizontal = 8.dp, vertical = 10.dp)
+            )
         }
-    )
+    }
 }
 
 @Composable
-fun PrimaryButton(text: String, enabled: Boolean = true, onClick: () -> Unit) {
+fun GradientCircleButton(onClick: () -> Unit, icon: ImageVector, enabled: Boolean = true) {
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
-    val scale by animateFloatAsState(if (pressed) 0.97f else 1f, label = "press")
-    val background = if (enabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant
-    val foreground = if (enabled) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant
+    val scale by animateFloatAsState(if (pressed) 0.94f else 1f, label = "press")
+    Box(
+        Modifier
+            .size(44.dp)
+            .scale(scale)
+            .clip(RoundedCornerShape(16.dp))
+            .background(AccentBrush)
+            .clickable(enabled = enabled, interactionSource = interaction, indication = null, onClick = onClick),
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = Color.White,
+            modifier = Modifier.size(20.dp)
+        )
+    }
+}
+
+@Composable
+fun GradientButton(text: String, enabled: Boolean = true, onClick: () -> Unit) {
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val scale by animateFloatAsState(if (pressed) 0.98f else 1f, label = "press")
+    val quiet = MaterialTheme.colorScheme.surfaceVariant
+    val fill = if (enabled) AccentBrush else Brush.linearGradient(listOf(quiet, quiet))
     Box(
         modifier = Modifier
             .fillMaxWidth()
             .height(56.dp)
             .scale(scale)
-            .clip(RoundedCornerShape(18.dp))
-            .background(background)
-            .clickable(
-                enabled = enabled,
-                interactionSource = interaction,
-                indication = null,
-                onClick = onClick
-            ),
+            .clip(RoundedCornerShape(20.dp))
+            .background(fill)
+            .clickable(enabled = enabled, interactionSource = interaction, indication = null, onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
-        Text(text, style = MaterialTheme.typography.titleMedium, color = foreground)
+        Text(
+            text = text,
+            style = MaterialTheme.typography.titleMedium,
+            color = if (enabled) Color.White else MaterialTheme.colorScheme.onSurfaceVariant
+        )
     }
 }
 
 @Composable
-fun Pill(text: String, selected: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    val background = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface
-    val foreground = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant
-    val outline = if (selected) Color.Transparent else MaterialTheme.colorScheme.outline
+fun QuietButton(text: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
     Box(
         modifier = modifier
-            .height(40.dp)
-            .clip(RoundedCornerShape(13.dp))
-            .background(background)
-            .border(1.dp, outline, RoundedCornerShape(13.dp))
+            .height(48.dp)
+            .clip(RoundedCornerShape(16.dp))
+            .background(MaterialTheme.colorScheme.surfaceVariant)
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
-        Text(text, style = MaterialTheme.typography.labelSmall, color = foreground, maxLines = 1)
+        Text(
+            text = text,
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurface
+        )
     }
 }
 
 @Composable
-fun KindPills(selected: DownloadKind, onSelect: (DownloadKind) -> Unit) {
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        DownloadKind.entries.forEach { kind ->
-            Pill(
-                text = kind.name,
-                selected = kind == selected,
-                modifier = Modifier.weight(1f),
-                onClick = { onSelect(kind) }
-            )
-        }
-    }
-}
-
-@Composable
-fun QualityPills(selected: String, onSelect: (String) -> Unit) {
-    val options = listOf("best" to "BEST", "1080" to "1080P", "720" to "720P", "480" to "480P")
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        options.forEach { (value, label) ->
-            Pill(
-                text = label,
-                selected = value == selected,
-                modifier = Modifier.weight(1f),
-                onClick = { onSelect(value) }
-            )
-        }
-    }
-}
-
-@Composable
-fun ProgressTrack(fraction: Float) {
-    val animated by animateFloatAsState(fraction.coerceIn(0f, 1f), label = "progress")
-    Box(
+fun SegmentedPills(
+    options: List<Pair<DownloadKind, String>>,
+    selected: DownloadKind,
+    onSelect: (DownloadKind) -> Unit
+) {
+    Row(
         Modifier
             .fillMaxWidth()
-            .height(6.dp)
+            .clip(RoundedCornerShape(20.dp))
+            .background(MaterialTheme.colorScheme.surfaceVariant)
+            .padding(5.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        options.forEach { (value, label) ->
+            val isSelected = value == selected
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .height(40.dp)
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(if (isSelected) MaterialTheme.colorScheme.surface else Color.Transparent)
+                    .clickable { onSelect(value) },
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = label,
+                    style = MaterialTheme.typography.bodyMedium.copy(
+                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
+                    ),
+                    color = if (isSelected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1
+                )
+            }
+        }
+    }
+}
+
+@Composable
+fun GradientProgress(fraction: Float, modifier: Modifier = Modifier) {
+    val animated by animateFloatAsState(fraction.coerceIn(0f, 1f), label = "progress")
+    Box(
+        modifier
+            .fillMaxWidth()
+            .height(5.dp)
             .clip(RoundedCornerShape(3.dp))
             .background(MaterialTheme.colorScheme.surfaceVariant)
     ) {
@@ -186,113 +285,281 @@ fun ProgressTrack(fraction: Float) {
                 .fillMaxWidth(animated)
                 .fillMaxHeight()
                 .clip(RoundedCornerShape(3.dp))
-                .background(MaterialTheme.colorScheme.primary)
+                .background(AccentBrush)
+        )
+    }
+}
+
+internal fun kindGradient(kind: DownloadKind): Brush = when (kind) {
+    DownloadKind.VIDEO -> Brush.linearGradient(listOf(Color(0xFF7B5CFF), Color(0xFF4E8CFF)))
+    DownloadKind.AUDIO -> Brush.linearGradient(listOf(Color(0xFFFF8A6B), Color(0xFFFF5C8A)))
+    DownloadKind.IMAGE -> Brush.linearGradient(listOf(Color(0xFF3FD0C9), Color(0xFF4E8CFF)))
+    DownloadKind.FILE -> Brush.linearGradient(listOf(Color(0xFFB9BECF), Color(0xFF8A8C9B)))
+}
+
+internal fun kindIcon(kind: DownloadKind): ImageVector = when (kind) {
+    DownloadKind.VIDEO -> Glyphs.play
+    DownloadKind.AUDIO -> Glyphs.music
+    DownloadKind.IMAGE -> Glyphs.image
+    DownloadKind.FILE -> Glyphs.file
+}
+
+internal fun kindLabel(kind: DownloadKind): String = when (kind) {
+    DownloadKind.VIDEO -> "VIDEO SOURCE"
+    DownloadKind.AUDIO -> "AUDIO ONLY"
+    DownloadKind.IMAGE -> "IMAGE"
+    DownloadKind.FILE -> "DIRECT FILE"
+}
+
+internal fun kindExt(kind: DownloadKind): String = when (kind) {
+    DownloadKind.VIDEO -> "MP4"
+    DownloadKind.AUDIO -> "MP3"
+    DownloadKind.IMAGE -> "IMAGE"
+    DownloadKind.FILE -> "FILE"
+}
+
+@Composable
+fun ThumbnailTile(kind: DownloadKind, dim: Boolean = false) {
+    val quiet = Brush.linearGradient(listOf(Color(0xFFF0F0F6), Color(0xFFE7E8F0)))
+    Box(
+        Modifier
+            .size(54.dp)
+            .clip(RoundedCornerShape(18.dp))
+            .background(if (dim) quiet else kindGradient(kind)),
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(
+            imageVector = kindIcon(kind),
+            contentDescription = null,
+            tint = if (dim) MaterialTheme.colorScheme.onSurfaceVariant else Color.White,
+            modifier = Modifier.size(22.dp)
         )
     }
 }
 
 @Composable
-fun StateDot(state: TaskState) {
-    val color = when (state) {
-        TaskState.COMPLETED -> MaterialTheme.colorScheme.primary
-        TaskState.FAILED -> MaterialTheme.colorScheme.error
-        else -> MaterialTheme.colorScheme.onSurfaceVariant
-    }
-    val transition = rememberInfiniteTransition(label = "pulse")
-    val alpha by transition.animateFloat(
-        initialValue = if (state.isActive) 0.35f else 1f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(tween(900), RepeatMode.Reverse),
-        label = "alpha"
-    )
-    Box(
-        Modifier
-            .size(7.dp)
-            .clip(CircleShape)
-            .background(color.copy(alpha = if (state.isActive) alpha else 1f))
+fun StatusPill(text: String, background: Color, foreground: Color) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.labelSmall,
+        color = foreground,
+        modifier = Modifier
+            .clip(RoundedCornerShape(50))
+            .background(background)
+            .padding(horizontal = 10.dp, vertical = 5.dp)
     )
 }
 
 @Composable
-fun TaskCard(
+fun TaskRow(
     task: DownloadTask,
     onCancel: () -> Unit,
     onRetry: () -> Unit,
     onRemove: () -> Unit,
     onOpen: () -> Unit
 ) {
-    val shape = RoundedCornerShape(22.dp)
     Column(
         Modifier
             .fillMaxWidth()
-            .clip(shape)
+            .shadow(12.dp, RoundedCornerShape(24.dp), ambientColor = Color(0x126B5CFF), spotColor = Color(0x144E8CFF))
+            .clip(RoundedCornerShape(24.dp))
             .background(MaterialTheme.colorScheme.surface)
-            .border(1.dp, MaterialTheme.colorScheme.outline, shape)
-            .padding(18.dp)
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            StateDot(task.state)
-            Spacer(Modifier.width(8.dp))
-            SectionLabel(stateLabel(task.state), Modifier.weight(1f))
-            if (task.state == TaskState.DOWNLOADING) {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .padding(14.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            ThumbnailTile(task.kind, dim = task.state == TaskState.QUEUED)
+            Spacer(Modifier.width(14.dp))
+            Column(Modifier.weight(1f)) {
                 Text(
-                    "${task.progress}%",
+                    text = task.title.ifBlank { task.url },
+                    style = MaterialTheme.typography.titleMedium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Spacer(Modifier.height(3.dp))
+                Text(
+                    text = taskMeta(task),
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            Spacer(Modifier.width(10.dp))
+            when (task.state) {
+                TaskState.DOWNLOADING, TaskState.RESOLVING, TaskState.PROCESSING ->
+                    Text(
+                        text = if (task.state == TaskState.DOWNLOADING) "${task.progress}%" else "...",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = AccentStart
+                    )
+                TaskState.COMPLETED ->
+                    Box(
+                        Modifier
+                            .size(34.dp)
+                            .clip(CircleShape)
+                            .background(Color(0xFFE4F8EE)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Check,
+                            contentDescription = null,
+                            tint = Success,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+                TaskState.QUEUED -> StatusPill(
+                    "QUEUED",
+                    MaterialTheme.colorScheme.surfaceVariant,
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                TaskState.FAILED, TaskState.CANCELED -> StatusPill(
+                    if (task.state == TaskState.FAILED) "FAILED" else "CANCELED",
+                    Color(0xFFFDECEB),
+                    MaterialTheme.colorScheme.error
                 )
             }
         }
-        Spacer(Modifier.height(10.dp))
-        Text(
-            text = task.title.ifBlank { task.url },
-            style = MaterialTheme.typography.titleMedium,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis
-        )
-        if (task.state.isActive) {
-            Spacer(Modifier.height(14.dp))
-            ProgressTrack(task.progress / 100f)
+        if (task.state == TaskState.DOWNLOADING) {
+            GradientProgress(task.progress / 100f, Modifier.padding(horizontal = 14.dp))
+            Spacer(Modifier.height(10.dp))
         }
         if (task.error.isNotBlank()) {
-            Spacer(Modifier.height(10.dp))
             Text(
                 text = task.error,
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.error,
-                maxLines = 3,
-                overflow = TextOverflow.Ellipsis
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)
             )
         }
-        Spacer(Modifier.height(6.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+        Row(Modifier.padding(start = 8.dp, end = 8.dp, bottom = 4.dp)) {
             when {
-                task.state.isActive -> TextButton(onClick = onCancel) { ActionText("CANCEL") }
+                task.state.isActive -> RowAction("CANCEL", onCancel)
                 task.state == TaskState.COMPLETED -> {
-                    if (task.outputUri.startsWith("content://")) {
-                        TextButton(onClick = onOpen) { ActionText("OPEN") }
-                    }
-                    TextButton(onClick = onRemove) { ActionText("REMOVE") }
+                    if (task.outputUri.startsWith("content://")) RowAction("OPEN", onOpen)
+                    RowAction("REMOVE", onRemove)
                 }
                 task.state == TaskState.FAILED || task.state == TaskState.CANCELED -> {
-                    TextButton(onClick = onRetry) { ActionText("RETRY") }
-                    TextButton(onClick = onRemove) { ActionText("REMOVE") }
+                    RowAction("RETRY", onRetry)
+                    RowAction("REMOVE", onRemove)
                 }
+                else -> Unit
             }
         }
     }
 }
 
 @Composable
-private fun ActionText(text: String) {
-    Text(text, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+private fun RowAction(text: String, onClick: () -> Unit) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.labelSmall,
+        color = AccentStart,
+        modifier = Modifier
+            .clip(RoundedCornerShape(50))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 10.dp)
+    )
 }
 
-private fun stateLabel(state: TaskState): String = when (state) {
-    TaskState.QUEUED -> "Queued"
-    TaskState.RESOLVING -> "Reading link"
-    TaskState.DOWNLOADING -> "Downloading"
-    TaskState.PROCESSING -> "Saving"
-    TaskState.COMPLETED -> "Saved"
-    TaskState.FAILED -> "Failed"
-    TaskState.CANCELED -> "Canceled"
+@Composable
+fun BottomDock(
+    current: String,
+    onHome: () -> Unit,
+    onBrowse: () -> Unit,
+    onSetup: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Row(
+        modifier
+            .fillMaxWidth()
+            .shadow(20.dp, RoundedCornerShape(26.dp), ambientColor = Color(0x1A6B5CFF), spotColor = Color(0x1F4E8CFF))
+            .clip(RoundedCornerShape(26.dp))
+            .background(MaterialTheme.colorScheme.surface)
+            .padding(vertical = 10.dp),
+        horizontalArrangement = Arrangement.SpaceEvenly
+    ) {
+        DockItem("Home", current == "home", onHome)
+        DockItem("Browse", current == "browse", onBrowse)
+        DockItem("Setup", current == "setup", onSetup)
+    }
+}
+
+@Composable
+private fun DockItem(label: String, active: Boolean, onClick: () -> Unit) {
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = Modifier
+            .clip(RoundedCornerShape(16.dp))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 22.dp, vertical = 6.dp)
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+            color = if (active) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Spacer(Modifier.height(4.dp))
+        Box(
+            Modifier
+                .size(if (active) 5.dp else 0.dp)
+                .clip(CircleShape)
+                .background(AccentStart)
+        )
+    }
+}
+
+internal fun taskMeta(task: DownloadTask): String {
+    val parts = mutableListOf<String>()
+    parts += hostLabel(task.url)
+    when (task.kind) {
+        DownloadKind.AUDIO -> parts += "Audio"
+        DownloadKind.VIDEO -> parts += when (task.quality) {
+            "1080" -> "1080p"
+            "720" -> "720p"
+            "480" -> "480p"
+            else -> "Max quality"
+        }
+        DownloadKind.IMAGE -> parts += "Image"
+        DownloadKind.FILE -> Unit
+    }
+    if (task.sizeBytes > 0) parts += formatBytes(task.sizeBytes)
+    return parts.joinToString(" · ")
+}
+
+internal fun hostLabel(url: String): String {
+    val host = runCatching { java.net.URI(url).host.orEmpty() }.getOrDefault("").removePrefix("www.")
+    return when {
+        host.contains("youtu") -> "YouTube"
+        host.contains("instagram") -> "Instagram"
+        host.contains("tiktok") -> "TikTok"
+        host.contains("twitter") || host == "x.com" -> "X"
+        host.contains("facebook") -> "Facebook"
+        host.contains("pinterest") -> "Pinterest"
+        host.isNotBlank() -> host
+        else -> "Link"
+    }
+}
+
+internal fun formatBytes(bytes: Long): String {
+    if (bytes <= 0) return ""
+    val mb = bytes / (1024.0 * 1024.0)
+    return if (mb >= 1024) String.format(java.util.Locale.US, "%.1f GB", mb / 1024) else String.format(java.util.Locale.US, "%.1f MB", mb)
+}
+
+internal fun durationLabel(seconds: Int): String {
+    if (seconds <= 0) return ""
+    val minutes = seconds / 60
+    val rest = seconds % 60
+    return if (minutes >= 60) {
+        String.format(java.util.Locale.US, "%d:%02d:%02d", minutes / 60, minutes % 60, rest)
+    } else {
+        String.format(java.util.Locale.US, "%d:%02d", minutes, rest)
+    }
 }

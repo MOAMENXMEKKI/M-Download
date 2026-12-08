@@ -43,20 +43,6 @@ fun AppShell(vm: HomeViewModel, onOpen: (DownloadTask) -> Unit) {
     val context = LocalContext.current
     var tab by rememberSaveable { mutableStateOf(TAB_HOME) }
     val scope = rememberCoroutineScope()
-    var adjustingHeader by remember { mutableStateOf(false) }
-
-    val pickHeader = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
-        if (uri != null) {
-            scope.launch {
-                val saved = withContext(Dispatchers.IO) { copyHeaderPhoto(context, uri) }
-                if (saved != null) {
-                    vm.setHeaderPhoto(saved.absolutePath)
-                    adjustingHeader = true
-                }
-            }
-        }
-    }
-
     fun readClipboard(): String? {
         val manager = context.getSystemService(ClipboardManager::class.java) ?: return null
         val clip = manager.primaryClip ?: return null
@@ -81,10 +67,6 @@ fun AppShell(vm: HomeViewModel, onOpen: (DownloadTask) -> Unit) {
                             Toast.makeText(context, "No link in the clipboard", Toast.LENGTH_SHORT).show()
                         }
                     },
-                    onPickHeader = {
-                        pickHeader.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
-                    },
-                    onAdjustHeader = { adjustingHeader = true },
                     contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 14.dp, bottom = 130.dp)
                 )
             }
@@ -106,20 +88,6 @@ fun AppShell(vm: HomeViewModel, onOpen: (DownloadTask) -> Unit) {
                 .navigationBarsPadding()
                 .padding(horizontal = 20.dp, vertical = 12.dp)
         )
-
-        if (adjustingHeader && vm.headerPath.isNotBlank()) {
-            HeaderAdjustSheet(
-                path = vm.headerPath,
-                scale = vm.headerScale,
-                focusX = vm.headerFocusX,
-                focusY = vm.headerFocusY,
-                onCancel = { adjustingHeader = false },
-                onSave = { scale, focusX, focusY ->
-                    vm.saveHeaderPlacement(scale, focusX, focusY)
-                    adjustingHeader = false
-                }
-            )
-        }
     }
 }
 
@@ -142,12 +110,3 @@ private fun AuroraBackdrop() {
         )
     }
 }
-
-/** Copies the picked photo into app storage so the choice survives the picker's grant. */
-private fun copyHeaderPhoto(context: android.content.Context, uri: android.net.Uri): File? = runCatching {
-    val target = File(context.filesDir, "header_photo.jpg")
-    context.contentResolver.openInputStream(uri)?.use { input ->
-        target.outputStream().use { output -> input.copyTo(output) }
-    }
-    target
-}.getOrNull()

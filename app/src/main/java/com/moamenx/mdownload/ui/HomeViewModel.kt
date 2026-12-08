@@ -65,24 +65,7 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
     var autoDownload by mutableStateOf(Prefs.autoDownload)
         private set
 
-    // Header photo, stored as a scale plus a focus offset in fractions of the frame.
-    var headerPath by mutableStateOf("")
-        private set
-    var headerScale by mutableStateOf(1f)
-        private set
-    var headerFocusX by mutableStateOf(0f)
-        private set
-    var headerFocusY by mutableStateOf(0f)
-        private set
-
     private var resolveToken = 0
-
-    init {
-        headerPath = Prefs.headerPath
-        headerScale = Prefs.headerScale
-        headerFocusX = Prefs.headerFocusX
-        headerFocusY = Prefs.headerFocusY
-    }
 
     /** True when the inline block should show the error state. */
     val resolveFailed: Boolean
@@ -251,27 +234,6 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
         // A launcher that refuses the alias change must not take the screen down with it.
         runCatching { IconSwitcher.apply(getApplication(), name) }
         iconName = name
-    }
-
-    fun setHeaderPhoto(path: String) {
-        Prefs.headerPath = path
-        saveHeaderPlacement(1f, 0f, 0f)
-        headerPath = path
-    }
-
-    fun saveHeaderPlacement(scale: Float, focusX: Float, focusY: Float) {
-        Prefs.headerScale = scale
-        Prefs.headerFocusX = focusX
-        Prefs.headerFocusY = focusY
-        headerScale = scale
-        headerFocusX = focusX
-        headerFocusY = focusY
-    }
-
-    fun removeHeaderPhoto() {
-        Prefs.headerPath = ""
-        headerPath = ""
-        saveHeaderPlacement(1f, 0f, 0f)
     }
 
     fun cancel(id: Long) = DownloadQueue.cancel(id)

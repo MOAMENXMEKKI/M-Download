@@ -44,8 +44,6 @@ fun HomeScreen(
     vm: HomeViewModel,
     onOpen: (DownloadTask) -> Unit,
     onPaste: () -> Unit,
-    onPickHeader: () -> Unit,
-    onAdjustHeader: () -> Unit,
     contentPadding: PaddingValues
 ) {
     val tasks by vm.tasks.collectAsStateWithLifecycle()
@@ -57,31 +55,12 @@ fun HomeScreen(
             set(Calendar.MILLISECOND, 0)
         }.timeInMillis
     }
-    val doneToday = tasks.count { it.state == TaskState.COMPLETED && it.updatedAt >= todayStart }
-    val subtitle = when (doneToday) {
-        0 -> "Ready when you are"
-        1 -> "1 file today"
-        else -> "$doneToday files today"
-    }
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = contentPadding,
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        item {
-            HeaderBand(
-                path = vm.headerPath,
-                scale = vm.headerScale,
-                focusX = vm.headerFocusX,
-                focusY = vm.headerFocusY,
-                onPick = onPickHeader,
-                onAdjust = onAdjustHeader
-            )
-        }
-
-        item { Header(subtitle) }
-
         item {
             PasteCard(
                 value = vm.url,

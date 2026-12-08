@@ -70,22 +70,22 @@ jobs:
       - name: Publish the GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v0.1.7
-          name: M Download 0.1.7
+          tag_name: v0.1.8
+          name: M Download 0.1.8
           body: |
             Signed release build of M Download.
 
-            What changed in 0.1.7:
-            - Files get real names. A TikTok video saves as the author and the post id, for
-              example hager_sleemfans-7716709228643126534.mp4, with the extension taken from the
-              file the server sends. If the page gives no author it falls back to
-              <site>-<id>.<ext>. The saved file carries its real type, so videos and images show
-              up in the gallery and the player.
-            - Rows name the site and the format instead of the CDN host, so a row reads TikTok and
-              MP4 rather than V16-webapp-prime.
-            - You can delete a download. Every finished row in Recent and in Files has a delete
-              button with a confirmation, and the file leaves the phone as well as the list.
-            - Clear finished empties the whole list of finished items and their files in one go.
+            What changed in 0.1.8:
+            - Files are saved under the name they were always meant to have. The name worked out
+              while the link is read was never handed to the download, so every file fell back to
+              the CDN's own idea of a name and landed as download. A TikTok now saves as
+              hager_sleemfans-7716709228643126534.mp4, and the post id alone when the page gives
+              no author. The row also remembers the link that was pasted, so it names the site.
+            - TikTok files are the clean ones now. The app reads the post from the page's own
+              data, takes the highest bitrate stream from the item's bitrate list, and falls back
+              to the play address, then to the download address last. The download address is the
+              copy with the TikTok logo and the author's handle burned into the picture, so it is
+              no longer the first choice.
 
             Highest quality video from YouTube, Instagram, TikTok and Pinterest, audio only when
             you want just the sound, and full resolution images. Paste a link or share one to the

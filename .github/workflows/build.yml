@@ -1,23 +1,89 @@
-name: Build APK
+name: Release
 
 on:
-  push:
-    branches: [ main ]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
-  build:
+  release:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
-      - name: Build debug APKs
-        run: ./gradlew assembleDebug --stacktrace
-      - name: Upload APKs
-        uses: actions/upload-artifact@v4
+
+      - name: Cache Gradle packages
+        uses: actions/cache@v4
         with:
-          name: m-download-debug
-          path: app/build/outputs/apk/debug/*.apk
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('**/*.gradle*', 'gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: |
+            gradle-${{ runner.os }}-
+
+      - name: Unpack the signing key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.MDOWNLOAD_KEYSTORE }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ]; then
+            echo "The MDOWNLOAD_KEYSTORE secret is missing"
+            exit 1
+          fi
+          printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
+          ls -l "$RUNNER_TEMP/release.jks"
+
+      - name: Build signed release APKs
+        env:
+          MDOWNLOAD_KEYSTORE: ${{ runner.temp }}/release.jks
+          MDOWNLOAD_STORE_PASSWORD: ${{ secrets.MDOWNLOAD_STORE_PASSWORD }}
+          MDOWNLOAD_KEY_ALIAS: ${{ secrets.MDOWNLOAD_KEY_ALIAS }}
+          MDOWNLOAD_KEY_PASSWORD: ${{ secrets.MDOWNLOAD_KEY_PASSWORD }}
+        run: |
+          chmod +x gradlew
+          attempt=1
+          until ./gradlew assembleRelease --stacktrace; do
+            if [ "$attempt" -ge 3 ]; then
+              echo "Build failed after $attempt attempts"
+              exit 1
+            fi
+            attempt=$((attempt + 1))
+            echo "Retrying in 30s (attempt $attempt of 3)"
+            sleep 30
+          done
+
+      - name: Check the APKs are signed
+        run: |
+          APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -r | head -1)
+          for apk in app/build/outputs/apk/release/*.apk; do
+            echo "== $apk"
+            "$APKSIGNER" verify --print-certs "$apk" | head -4
+          done
+
+      - name: Publish the GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v0.1.0
+          name: M Download 0.1.0
+          body: |
+            Signed release build of M Download.
+
+            Highest quality video from YouTube, Instagram, TikTok and Pinterest, audio only when
+            you want just the sound, and full resolution images. Paste a link or share one to the
+            app; everything happens on one screen.
+
+            Downloads only what you have access to. No DRM, no paywalls.
+          files: app/build/outputs/apk/release/*.apk
+          fail_on_unmatched_files: true
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: m-download-release
+          path: app/build/outputs/apk/release/*.apk

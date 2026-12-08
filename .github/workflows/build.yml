@@ -70,22 +70,20 @@ jobs:
       - name: Publish the GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v0.1.4
-          name: M Download 0.1.4
+          tag_name: v0.1.5
+          name: M Download 0.1.5
           body: |
             Signed release build of M Download.
 
-            What changed in 0.1.4:
-            - TikTok links work. The app follows a short link to the real address, then reads
-              TikTok's own page the way a phone browser does and downloads the file it finds.
-              The embedded engine is still there as the fallback.
-            - Short share links from any site are followed before anything else happens, so the
-              right extractor runs instead of the plain file fetcher.
-            - The engine now goes out as a phone browser (mobile user agent and accept-language),
-              which is what these sites expect.
-            - When a post needs an account, the app says that instead of "no media file here".
-            - The download engine updates itself in the background at start up, so an old engine
-              cannot silently stop reading a site.
+            What changed in 0.1.5:
+            - The launcher icon is settled: three choices, all from the final artwork.
+              Crown White (mint ground, white mark), Crown Deep (deep green ground, white mark)
+              and Warm Beige (beige ground, near black mark).
+            - Crown White is the app icon. All three are in the picker on Setup.
+            - Every other icon, colourway and launcher alias is gone, so the picker now shows
+              exactly those three and nothing else.
+
+            Nothing else changed from 0.1.4: same downloads, same TikTok fix, same layout.
 
             Highest quality video from YouTube, Instagram, TikTok and Pinterest, audio only when
             you want just the sound, and full resolution images. Paste a link or share one to the

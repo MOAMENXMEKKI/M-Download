@@ -70,10 +70,19 @@ jobs:
       - name: Publish the GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v0.1.0
-          name: M Download 0.1.0
+          tag_name: v0.1.1
+          name: M Download 0.1.1
           body: |
             Signed release build of M Download.
+
+            What changed in 0.1.1:
+            - Setup opens again. The launcher icon preview no longer asks Compose to draw an
+              adaptive icon, which is what crashed that screen.
+            - The clipboard is read every time the app comes back to the foreground, including
+              when it only regains window focus, and the duplicate check is time bound so a link
+              you copied again is taken again.
+            - A visible Paste from clipboard button sits under the link field, so the one tap
+              path is always there.
 
             Highest quality video from YouTube, Instagram, TikTok and Pinterest, audio only when
             you want just the sound, and full resolution images. Paste a link or share one to the

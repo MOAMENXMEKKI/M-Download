@@ -24,16 +24,34 @@ jobs:
           rm -f 1-md-src.tar.gz
           git add -A
           git status --short
-          git commit -m "Header photo, clipboard intake, themes, icon picker, About" || echo "nothing to commit"
+          git commit -m "Sync source tree" || echo "nothing to commit"
           git push origin sync-work:main
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
+      - name: Cache Gradle packages
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('**/*.gradle*', 'gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: |
+            gradle-${{ runner.os }}-
       - name: Build debug APKs
         run: |
           chmod +x gradlew
-          ./gradlew assembleDebug --stacktrace
+          attempt=1
+          until ./gradlew assembleDebug --stacktrace; do
+            if [ "$attempt" -ge 3 ]; then
+              echo "Build failed after $attempt attempts"
+              exit 1
+            fi
+            attempt=$((attempt + 1))
+            echo "Retrying in 30s (attempt $attempt of 3)"
+            sleep 30
+          done
       - uses: actions/upload-artifact@v4
         with:
           name: m-download-debug

@@ -35,9 +35,14 @@ object Pinterest {
     var lastError: String? = null
         private set
 
-    private val imagePattern = Regex("https://i\\.pinimg\\.com/originals/[A-Za-z0-9/._-]+")
-    private val videoPattern = Regex("https://v1\\.pinimg\\.com/videos/[A-Za-z0-9/._-]+\\.mp4")
-    private val titlePattern = Regex("<title>([^<]{1,300})</title>")
+    // The pin page carries its own JSON-LD: a SocialMediaPosting with the original image and,
+    // for video pins, a VideoObject with the mp4. Reading that beats guessing from markup,
+    // which is how the old generic extractor ended up on a site-wide placeholder image.
+    private val ldJsonPattern =
+        Regex("<script[^>]*type=\"application/ld\\+json\"[^>]*>(.*?)</script>", RegexOption.DOT_MATCHES_ALL)
+    private val ogImagePattern = Regex("<meta[^>]*property=\"og:image\"[^>]*content=\"([^\"]+)\"")
+    private val ogImagePatternAlt = Regex("<meta[^>]*content=\"([^\"]+)\"[^>]*property=\"og:image\"")
+    private val previewSizePattern = Regex("/(736x|564x|474x|236x)/")
 
     fun isPinterest(url: String): Boolean {
         val host = runCatching { java.net.URI(url.trim()).host.orEmpty().lowercase() }.getOrDefault("")
@@ -65,22 +70,18 @@ object Pinterest {
                 lastError = "Pinterest did not return the pin page"
                 return null
             }
-            val video = videoPattern.find(html)?.value
-            val image = imagePattern.find(html)?.value
-            val candidates = when {
-                preferVideo && video != null -> listOfNotNull(video, image)
-                video != null && image == null -> listOf(video)
-                else -> listOfNotNull(image, video)
+            val found = readStructuredData(html)
+            val candidates = if (found.video != null) {
+                if (preferVideo || found.image == null) listOfNotNull(found.video, found.image)
+                else listOfNotNull(found.image, found.video)
+            } else {
+                listOfNotNull(found.image)
             }
             if (candidates.isEmpty()) {
                 lastError = "This pin has no downloadable file"
                 return null
             }
-            val title = titlePattern.find(html)?.groupValues?.get(1)
-                ?.substringBefore(" | Pinterest")
-                ?.trim()
-                .orEmpty()
-                .ifBlank { "Pinterest pin" }
+            val title = found.title.ifBlank { "Pinterest pin" }
             for (candidate in candidates) {
                 val check = verify(candidate)
                 if (check != null) {
@@ -96,6 +97,46 @@ object Pinterest {
             lastError = "Could not read that pin: ${e.message ?: e.javaClass.simpleName}"
             null
         }
+    }
+
+    private class Found(val video: String?, val image: String?, val title: String)
+
+    private fun readStructuredData(html: String): Found {
+        var video: String? = null
+        var image: String? = null
+        var title = ""
+        for (match in ldJsonPattern.findAll(html)) {
+            val json = runCatching { org.json.JSONObject(match.groupValues[1]) }.getOrNull() ?: continue
+            when (json.optString("@type")) {
+                "VideoObject" -> {
+                    if (video == null) video = json.optString("contentUrl").takeIf { it.isNotBlank() }
+                    if (title.isBlank()) title = json.optString("name")
+                }
+                "SocialMediaPosting" -> {
+                    if (image == null) image = imageFrom(json.opt("image"))
+                    if (title.isBlank()) title = json.optString("headline")
+                    if (video == null) {
+                        val inline = json.opt("video")
+                        if (inline is org.json.JSONObject) {
+                            video = inline.optString("contentUrl").takeIf { it.isNotBlank() }
+                        }
+                    }
+                }
+            }
+        }
+        if (image == null) {
+            val og = ogImagePattern.find(html)?.groupValues?.get(1)
+                ?: ogImagePatternAlt.find(html)?.groupValues?.get(1)
+            if (og != null) image = previewSizePattern.replace(og, "/originals/")
+        }
+        return Found(video, image, title.trim())
+    }
+
+    private fun imageFrom(value: Any?): String? = when (value) {
+        is String -> value.takeIf { it.isNotBlank() }
+        is org.json.JSONObject -> value.optString("url").takeIf { it.isNotBlank() }
+        is org.json.JSONArray -> if (value.length() > 0) imageFrom(value.opt(0)) else null
+        else -> null
     }
 
     /** Final URL after redirects, so pin.it/<code> lands on the real pin page. */

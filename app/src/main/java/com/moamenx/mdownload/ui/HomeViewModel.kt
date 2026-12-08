@@ -13,6 +13,7 @@ import com.moamenx.mdownload.data.TaskState
 import com.moamenx.mdownload.data.TaskStore
 import com.moamenx.mdownload.download.DownloadQueue
 import com.moamenx.mdownload.download.LinkInfo
+import com.moamenx.mdownload.download.Pinterest
 import com.moamenx.mdownload.download.YtDlpEngine
 import com.moamenx.mdownload.util.IconSwitcher
 import com.moamenx.mdownload.util.LinkKinds
@@ -46,6 +47,10 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
     var resolving by mutableStateOf(false)
         private set
     var note by mutableStateOf("")
+        private set
+
+    /** Set when a link resolves to a direct file (Pinterest pins), empty otherwise. */
+    var directUrl by mutableStateOf("")
         private set
 
     var theme by mutableStateOf(ThemeChoice.from(Prefs.themeName))
@@ -128,6 +133,28 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
         val link = url.trim()
         if (link.isEmpty()) return
         val token = ++resolveToken
+        if (Pinterest.isPinterest(link)) {
+            viewModelScope.launch {
+                resolving = true
+                note = ""
+                val media = withContext(Dispatchers.IO) {
+                    Pinterest.resolve(link, preferVideo = kind == DownloadKind.VIDEO)
+                }
+                if (token != resolveToken) return@launch
+                resolving = false
+                if (media == null) {
+                    note = Pinterest.lastError ?: "That pin has no file this app can download"
+                } else {
+                    directUrl = media.mediaUrl
+                    resolvedTitle = media.title
+                    resolvedUploader = if (media.isVideo) "Pinterest video" else "Pinterest image"
+                    resolvedDuration = 0
+                    note = ""
+                    if (autoStart) download()
+                }
+            }
+            return
+        }
         if (kind == DownloadKind.FILE) {
             resolvedTitle = link.substringAfterLast('/').substringBefore('?').ifBlank { link }
             resolvedUploader = ""
@@ -153,11 +180,14 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
     fun download() {
         val link = url.trim()
         if (link.isEmpty()) return
+        // A verified direct file (a Pinterest pin) is fetched as a plain file, so the
+        // engine never touches it and the verified URL is exactly what gets downloaded.
+        val direct = directUrl.isNotBlank()
         val task = DownloadTask(
             id = 0,
-            url = link,
+            url = if (direct) directUrl else link,
             title = resolvedTitle.ifBlank { hostLabel(link) },
-            kind = kind,
+            kind = if (direct) DownloadKind.FILE else kind,
             quality = quality
         )
         viewModelScope.launch {
@@ -252,6 +282,7 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
     fun engineError(): String = YtDlpEngine.lastError.orEmpty()
 
     private fun clearResolved() {
+        directUrl = ""
         resolvedTitle = ""
         resolvedUploader = ""
         resolvedDuration = 0

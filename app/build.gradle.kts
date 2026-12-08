@@ -25,8 +25,23 @@ android {
         }
     }
 
+    signingConfigs {
+        create("release") {
+            // Wired from the release workflow's repository secrets. Absent locally,
+            // the release build simply stays unsigned instead of failing.
+            val storePath = System.getenv("MDOWNLOAD_KEYSTORE").orEmpty()
+            if (storePath.isNotBlank()) {
+                storeFile = file(storePath)
+                storePassword = System.getenv("MDOWNLOAD_STORE_PASSWORD")
+                keyAlias = System.getenv("MDOWNLOAD_KEY_ALIAS")
+                keyPassword = System.getenv("MDOWNLOAD_KEY_PASSWORD")
+            }
+        }
+    }
+
     buildTypes {
         release {
+            signingConfigs.findByName("release")?.takeIf { it.storeFile != null }?.let { signingConfig = it }
             isMinifyEnabled = false
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),

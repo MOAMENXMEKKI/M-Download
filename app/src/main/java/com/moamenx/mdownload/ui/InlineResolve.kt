@@ -162,28 +162,17 @@ private fun InlineError(vm: HomeViewModel) {
             )
             Spacer(Modifier.height(6.dp))
             Text(
-                text = "The engine did not find a media file here. A page that needs a login or a paid " +
-                    "account cannot be downloaded, DRM is out of bounds, and a live stream has no file yet.",
+                text = if (vm.note.isNotBlank()) {
+                    vm.note
+                } else {
+                    "The engine did not find a media file here. A page that needs a login or a paid " +
+                        "account cannot be downloaded, DRM is out of bounds, and a live stream has no file yet."
+                },
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
-            if (vm.note.isNotBlank()) {
-                Spacer(Modifier.height(8.dp))
-                Text(
-                    text = vm.note,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.error,
-                    maxLines = 3,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
             Spacer(Modifier.height(14.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                QuietButton("TRY AGAIN", Modifier.weight(1f), vm::resolve)
-                Box(Modifier.weight(1f)) {
-                    QuietButton("DOWNLOAD ANYWAY", Modifier.fillMaxWidth(), vm::download)
-                }
-            }
+            QuietButton("TRY AGAIN", Modifier.fillMaxWidth(), vm::resolve)
         }
     }
 }

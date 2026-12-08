@@ -20,8 +20,10 @@ jobs:
           git config user.email "mdownload@users.noreply.github.com"
           # The tarball is the whole tree, so the old sources go first and nothing stale
           # from an earlier sync can survive to break the build.
+          tarball=$(for f in *md-src.tar.gz; do echo "$(git log -1 --format=%ct -- "$f") $f"; done | sort -rn | head -1 | cut -d' ' -f2)
+          echo "Applying $tarball"
           rm -rf app/src
-          tar -xzf 3-md-src.tar.gz -C .
+          tar -xzf "$tarball" -C .
           rm -f -- *md-src.tar.gz
           git add -A
           git status --short

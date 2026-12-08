@@ -10,10 +10,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Unpack project
-        if: hashFiles('project.tar.gz') != ''
         run: |
-          tar xzf project.tar.gz
-          rm -f project.tar.gz
+          shopt -s nullglob
+          files=(*.tar.gz)
+          if [ ${#files[@]} -eq 0 ]; then echo "nothing to unpack"; exit 0; fi
+          for f in "${files[@]}"; do tar xzf "$f"; rm -f "$f"; done
           rm -f .github/workflows/bootstrap.yml
           git config user.name "M Download"
           git config user.email "m-download@users.noreply.github.com"

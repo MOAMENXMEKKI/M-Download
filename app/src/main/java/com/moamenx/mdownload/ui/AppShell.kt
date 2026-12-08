@@ -32,6 +32,7 @@ import kotlinx.coroutines.withContext
 import java.io.File
 
 private const val TAB_HOME = "home"
+private const val TAB_FILES = "files"
 private const val TAB_SETUP = "setup"
 
 /**
@@ -59,6 +60,7 @@ fun AppShell(vm: HomeViewModel, onOpen: (DownloadTask) -> Unit) {
                 HomeScreen(
                     vm = vm,
                     onOpen = onOpen,
+                    onSeeAll = { tab = TAB_FILES },
                     onPaste = {
                         val link = readClipboard()
                         if (link != null) {
@@ -67,6 +69,14 @@ fun AppShell(vm: HomeViewModel, onOpen: (DownloadTask) -> Unit) {
                             Toast.makeText(context, "No link in the clipboard", Toast.LENGTH_SHORT).show()
                         }
                     },
+                    contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 14.dp, bottom = 130.dp)
+                )
+            }
+
+            TAB_FILES -> Box(Modifier.fillMaxSize().statusBarsPadding()) {
+                FilesScreen(
+                    vm = vm,
+                    onOpen = onOpen,
                     contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 14.dp, bottom = 130.dp)
                 )
             }
@@ -82,6 +92,7 @@ fun AppShell(vm: HomeViewModel, onOpen: (DownloadTask) -> Unit) {
         BottomDock(
             current = tab,
             onHome = { tab = TAB_HOME },
+            onFiles = { tab = TAB_FILES },
             onSetup = { tab = TAB_SETUP },
             modifier = Modifier
                 .align(Alignment.BottomCenter)

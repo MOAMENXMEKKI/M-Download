@@ -78,6 +78,45 @@ object Prefs {
             if (ready()) sp.edit().putLong(KEY_LAST_INTAKE_AT, value).apply()
         }
 
+    /**
+     * Links that were already downloaded, newest first, as "time\tlink" lines. A link in
+     * here is never started by the clipboard again; tapping download still works.
+     */
+    fun wasHandled(link: String): Boolean {
+        if (!ready()) return false
+        val clean = link.trim()
+        return handledLinks().any { it == clean }
+    }
+
+    fun markHandled(link: String) {
+        if (!ready()) return
+        val clean = link.trim()
+        if (clean.isEmpty()) return
+        val now = System.currentTimeMillis()
+        val kept = keptWithTimes()
+            .filter { it.second != clean && now - it.first < HANDLED_TTL_MS }
+            .take(HANDLED_MAX - 1)
+        val lines = listOf("$now\t$clean") + kept.map { "${it.first}\t${it.second}" }
+        sp.edit().putString(KEY_HANDLED, lines.joinToString("\n")).apply()
+    }
+
+    private fun keptWithTimes(): List<Pair<Long, String>> {
+        val raw = sp.getString(KEY_HANDLED, "").orEmpty()
+        if (raw.isBlank()) return emptyList()
+        return raw.split('\n').mapNotNull { line ->
+            val parts = line.split('\t', limit = 2)
+            val time = parts.getOrNull(0)?.toLongOrNull() ?: return@mapNotNull null
+            val link = parts.getOrNull(1) ?: return@mapNotNull null
+            time to link
+        }
+    }
+
+    private fun handledLinks(): List<String> = keptWithTimes().map { it.second }
+
+    private const val KEY_HANDLED = "handled_links"
+    private const val HANDLED_MAX = 60
+    private const val HANDLED_TTL_MS = 14L * 24 * 60 * 60 * 1000
+
     private const val KEY_LAST_INTAKE = "last_intake"
     private const val KEY_LAST_INTAKE_AT = "last_intake_at"
     private const val KEY_AUTO_DOWNLOAD = "auto_download"

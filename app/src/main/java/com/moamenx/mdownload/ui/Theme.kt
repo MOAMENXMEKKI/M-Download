@@ -18,11 +18,12 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-/** The three directions the app can wear. */
+/** The palettes the app can wear. Every screen reads these tokens, never a fixed colour. */
 enum class ThemeChoice(val id: String, val label: String, val blurb: String) {
     SOFT("soft", "Soft depth", "Aurora wash, frosted cards, gradient accent"),
     PAPER("paper", "Paper", "Warm paper, ink text, hairline rules, amber accent"),
-    INK("ink", "Ink", "Deep charcoal, high contrast, mint accent");
+    INK("ink", "Ink", "Deep charcoal, high contrast, mint accent"),
+    VIOLET("violet", "Violet", "Indigo and purple, bright and playful");
 
     companion object {
         fun from(value: String?): ThemeChoice = entries.firstOrNull { it.id == value } ?: SOFT
@@ -101,6 +102,33 @@ private val InkColors = darkColorScheme(
     onSurfaceVariant = Color(0xFF9AA2AE),
     outline = Color(0xFF2C333D),
     error = Color(0xFFFF6B60)
+)
+
+private val VioletColors = lightColorScheme(
+    primary = Color(0xFF5B4BFF),
+    onPrimary = Color.White,
+    primaryContainer = Color(0xFFE7E2FF),
+    onPrimaryContainer = Color(0xFF15142B),
+    secondary = Color(0xFF8B5CF6),
+    background = Color(0xFFF4F2FE),
+    onBackground = Color(0xFF15142B),
+    surface = Color(0xFFFFFFFF),
+    onSurface = Color(0xFF15142B),
+    surfaceVariant = Color(0xFFEDEAFF),
+    onSurfaceVariant = Color(0xFF7A7793),
+    outline = Color(0xFFE3DFFA),
+    error = Color(0xFFE2483D)
+)
+
+private val VioletAurora = Brush.linearGradient(
+    colors = listOf(Color(0x66B7A6FF), Color(0x4DC9BDFF), Color(0x33FFD7E8))
+)
+
+private val VioletKind = KindPalette(
+    video = Brush.linearGradient(listOf(Color(0xFF5B4BFF), Color(0xFF8B5CF6))),
+    audio = Brush.linearGradient(listOf(Color(0xFFFF8A6B), Color(0xFFFF5C8A))),
+    image = Brush.linearGradient(listOf(Color(0xFF3FD0C9), Color(0xFF4E8CFF))),
+    file = Brush.linearGradient(listOf(Color(0xFFB9BECF), Color(0xFF8A8C9B)))
 )
 
 private val SoftAurora = Brush.linearGradient(
@@ -185,35 +213,42 @@ fun MDownloadTheme(choice: ThemeChoice = ThemeChoice.SOFT, content: @Composable 
         ThemeChoice.SOFT -> SoftColors
         ThemeChoice.PAPER -> PaperColors
         ThemeChoice.INK -> InkColors
+        ThemeChoice.VIOLET -> VioletColors
     }
     val accent = when (choice) {
         ThemeChoice.SOFT -> Brush.linearGradient(listOf(AccentStart, AccentEnd))
         ThemeChoice.PAPER -> Brush.linearGradient(listOf(Color(0xFFB45309), Color(0xFFD97706)))
         ThemeChoice.INK -> Brush.linearGradient(listOf(Color(0xFF34D399), Color(0xFF22D3EE)))
+        ThemeChoice.VIOLET -> Brush.linearGradient(listOf(Color(0xFF5B4BFF), Color(0xFF8B5CF6)))
     }
     val card = when (choice) {
         ThemeChoice.SOFT -> CardStyle(18.dp, false)
         ThemeChoice.PAPER -> CardStyle(0.dp, true)
         ThemeChoice.INK -> CardStyle(10.dp, false)
+        ThemeChoice.VIOLET -> CardStyle(18.dp, false)
     }
     val aurora = when (choice) {
         ThemeChoice.SOFT -> SoftAurora
+        ThemeChoice.VIOLET -> VioletAurora
         else -> null
     }
     val kind = when (choice) {
         ThemeChoice.SOFT -> SoftKind
         ThemeChoice.PAPER -> PaperKind
         ThemeChoice.INK -> InkKind
+        ThemeChoice.VIOLET -> VioletKind
     }
     val typography = when (choice) {
         ThemeChoice.SOFT -> SoftTypography
         ThemeChoice.PAPER -> PaperTypography
         ThemeChoice.INK -> InkTypography
+        ThemeChoice.VIOLET -> SoftTypography
     }
     val shapes = when (choice) {
         ThemeChoice.SOFT -> SoftShapes
         ThemeChoice.PAPER -> PaperShapes
         ThemeChoice.INK -> InkShapes
+        ThemeChoice.VIOLET -> SoftShapes
     }
 
     CompositionLocalProvider(

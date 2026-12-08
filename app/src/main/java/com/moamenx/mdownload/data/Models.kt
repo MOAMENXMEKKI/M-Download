@@ -35,6 +35,12 @@ data class DownloadTask(
     val error: String = "",
     /** Final file size once the download finished. 0 while unknown. */
     val sizeBytes: Long = 0,
+    /** Live numbers while a download runs: bytes so far, total when known, bytes per second. */
+    val bytesDone: Long = 0,
+    val bytesTotal: Long = 0,
+    val speedBps: Long = 0,
+    /** A picture to show next to the file while it downloads, when the link has one. */
+    val thumbUrl: String = "",
     val createdAt: Long = System.currentTimeMillis(),
     val updatedAt: Long = System.currentTimeMillis()
 )

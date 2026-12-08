@@ -174,12 +174,14 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
         // A verified direct file (a Pinterest pin) is fetched as a plain file, so the
         // engine never touches it and the verified URL is exactly what gets downloaded.
         val direct = directUrl.isNotBlank()
+        Prefs.markHandled(link)
         val task = DownloadTask(
             id = 0,
             url = if (direct) directUrl else link,
             title = resolvedTitle.ifBlank { hostLabel(link) },
             kind = if (direct) DownloadKind.FILE else kind,
-            quality = quality
+            quality = quality,
+            thumbUrl = if (direct && kind != DownloadKind.AUDIO) directUrl else ""
         )
         viewModelScope.launch {
             TaskStore.add(task)
@@ -195,23 +197,30 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
      * anything that does not look like media, and stays out of the way while a link is
      * already in the field or a download is running.
      */
-    fun autoIntake(link: String): Boolean {
+    fun autoIntake(link: String): String? {
         val clean = link.trim()
-        if (clean.isEmpty()) return false
-        if (!LinkKinds.worthTaking(clean)) return false
+        if (clean.isEmpty()) return null
+        if (!LinkKinds.worthTaking(clean)) return null
         // Already showing this exact link, or busy with one: leave the field alone.
-        if (clean == url.trim()) return false
-        if (resolving) return false
-        if (tasks.value.any { it.state.isActive }) return false
+        if (clean == url.trim()) return null
+        if (resolving) return null
+        if (tasks.value.any { it.state.isActive }) return null
         // The same copy read twice in a row (resume and focus both fire) is skipped, but the
         // same link copied again later is taken, because the dedupe is time bound.
         val sameCopy = Prefs.lastIntake == clean &&
             System.currentTimeMillis() - Prefs.lastIntakeAt < INTAKE_WINDOW_MS
-        if (sameCopy) return false
+        if (sameCopy) return null
         Prefs.lastIntake = clean
         Prefs.lastIntakeAt = System.currentTimeMillis()
-        openFor(clean)
-        return true
+        // A link this app already downloaded is filled in and read, but never started again
+        // by itself; the download button is the way to ask for a second copy.
+        val seen = Prefs.wasHandled(clean)
+        openFor(clean, autoStart = if (seen) false else autoDownload)
+        return when {
+            seen -> "Already downloaded. Tap download for another copy."
+            autoDownload -> "Started from the clipboard"
+            else -> "Link taken from the clipboard"
+        }
     }
 
     /** Forgets the last clipboard link, so taking it again later is not treated as a repeat. */

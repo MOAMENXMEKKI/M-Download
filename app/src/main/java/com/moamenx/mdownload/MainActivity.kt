@@ -99,8 +99,7 @@ class MainActivity : ComponentActivity() {
         if (clip.itemCount == 0) return
         val text = clip.getItemAt(0).coerceToText(this)?.toString().orEmpty()
         val link = Regex("https?://\\S+").find(text)?.value ?: return
-        if (viewModel.autoIntake(link)) {
-            val message = if (viewModel.autoDownload) "Started from the clipboard" else "Link taken from the clipboard"
+        viewModel.autoIntake(link)?.let { message ->
             Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
         }
     }

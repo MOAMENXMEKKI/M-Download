@@ -73,7 +73,7 @@ object YtDlpEngine {
         quality: String,
         targetDir: File,
         processId: String,
-        onProgress: (Int) -> Unit
+        onProgress: (percent: Int, done: Long, total: Long, speed: Long) -> Unit
     ) {
         if (!ready) throw IllegalStateException("Download engine is not ready: ${lastError ?: "init failed"}")
 
@@ -96,9 +96,40 @@ object YtDlpEngine {
             DownloadKind.FILE -> Unit
         }
 
-        YoutubeDL.getInstance().execute(request, processId) { progress, _, _ ->
-            onProgress(progress.toInt())
+        YoutubeDL.getInstance().execute(request, processId) { progress, _, line ->
+            val live = parseLive(line)
+            onProgress(progress.toInt(), live.done, live.total, live.speed)
         }
+    }
+
+    private data class Live(val done: Long, val total: Long, val speed: Long)
+
+    private val sizePattern = Regex("of\\s+([0-9.]+)\\s*([KMGT])iB")
+    private val speedPattern = Regex("at\\s+([0-9.]+)\\s*([KMGT])iB/s")
+    private val percentPattern = Regex("^\\[download\\]\\s+([0-9.]+)%")
+
+    /**
+     * yt-dlp prints lines like "[download]  45.3% of  12.34MiB at  1.20MiB/s ETA 00:06",
+     * so the total size and the current speed can be read straight off the line.
+     */
+    private fun parseLive(line: String): Live {
+        val total = sizePattern.find(line)?.let { multiply(it.groupValues[1], it.groupValues[2]) } ?: 0L
+        val speed = speedPattern.find(line)?.let { multiply(it.groupValues[1], it.groupValues[2]) } ?: 0L
+        val percent = percentPattern.find(line)?.groupValues?.get(1)?.toFloatOrNull() ?: 0f
+        val done = if (total > 0) ((total * percent) / 100f).toLong() else 0L
+        return Live(done, total, speed)
+    }
+
+    private fun multiply(value: String, unit: String): Long {
+        val number = value.toDoubleOrNull() ?: return 0L
+        val factor = when (unit) {
+            "K" -> 1024.0
+            "M" -> 1024.0 * 1024
+            "G" -> 1024.0 * 1024 * 1024
+            "T" -> 1024.0 * 1024 * 1024 * 1024
+            else -> 1.0
+        }
+        return (number * factor).toLong()
     }
 
     fun cancel(processId: String) {

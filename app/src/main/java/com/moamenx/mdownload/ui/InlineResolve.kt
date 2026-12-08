@@ -121,18 +121,6 @@ private fun InlineDetails(vm: HomeViewModel) {
                 )
             }
             Spacer(Modifier.height(16.dp))
-            SectionLabel("Mode")
-            Spacer(Modifier.height(8.dp))
-            SegmentedPills(
-                options = listOf(
-                    DownloadKind.VIDEO to "Video",
-                    DownloadKind.AUDIO to "Audio",
-                    DownloadKind.IMAGE to "Image"
-                ),
-                selected = vm.kind,
-                onSelect = vm::onKindChange
-            )
-            Spacer(Modifier.height(14.dp))
             SectionLabel("Quality")
             Spacer(Modifier.height(8.dp))
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {

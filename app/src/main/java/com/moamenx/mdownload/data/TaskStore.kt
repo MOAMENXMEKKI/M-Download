@@ -42,6 +42,24 @@ object TaskStore {
         write(list)
     }
 
+    /** Live progress with the byte counts and speed the downloading card shows. */
+    fun reportLive(id: Long, progress: Int, bytesDone: Long, bytesTotal: Long, speedBps: Long) {
+        _tasks.value = _tasks.value.map { task ->
+            if (task.id == id) {
+                task.copy(
+                    progress = progress,
+                    bytesDone = bytesDone,
+                    bytesTotal = bytesTotal,
+                    speedBps = speedBps,
+                    state = TaskState.DOWNLOADING,
+                    updatedAt = System.currentTimeMillis()
+                )
+            } else {
+                task
+            }
+        }
+    }
+
     /**
      * Live progress for the UI. Deliberately does not touch the file: writing on every
      * percent would hammer storage for no benefit, and the final state is persisted anyway.

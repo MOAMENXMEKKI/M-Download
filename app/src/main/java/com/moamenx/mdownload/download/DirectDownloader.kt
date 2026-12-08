@@ -21,7 +21,12 @@ object DirectDownloader {
         .readTimeout(0, TimeUnit.SECONDS)
         .build()
 
-    fun download(url: String, target: File, onProgress: (Int) -> Unit, isCanceled: () -> Boolean): File {
+    fun download(
+        url: String,
+        target: File,
+        onProgress: (percent: Int, done: Long, total: Long) -> Unit,
+        isCanceled: () -> Boolean
+    ): File {
         val request = Request.Builder()
             .url(url)
             .header("User-Agent", USER_AGENT)
@@ -41,13 +46,17 @@ object DirectDownloader {
                         if (read <= 0) break
                         output.write(buffer, 0, read)
                         done += read
-                        if (total > 0) onProgress(((done * 100) / total).toInt().coerceIn(0, 99))
+                        if (total > 0) {
+                            onProgress(((done * 100) / total).toInt().coerceIn(0, 99), done, total)
+                        } else {
+                            onProgress(0, done, 0L)
+                        }
                     }
                     output.flush()
                 }
             }
             if (target.length() == 0L) throw IOException("The server sent an empty file")
-            onProgress(100)
+            onProgress(100, target.length(), target.length())
         }
         return target
     }

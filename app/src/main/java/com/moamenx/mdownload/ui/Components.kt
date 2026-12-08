@@ -88,7 +88,8 @@ fun PasteCard(
     value: String,
     onValueChange: (String) -> Unit,
     onPaste: () -> Unit,
-    onSubmit: () -> Unit
+    onSubmit: () -> Unit,
+    kindSelector: (@Composable () -> Unit)? = null
 ) {
     FrostedCard {
         Column(Modifier.padding(18.dp)) {
@@ -154,6 +155,10 @@ fun PasteCard(
                 }
                 Spacer(Modifier.width(8.dp))
                 GradientCircleButton(onClick = onSubmit, icon = Glyphs.download)
+            }
+            if (kindSelector != null) {
+                Spacer(Modifier.height(12.dp))
+                kindSelector()
             }
             Spacer(Modifier.height(10.dp))
             // Always visible, so a blocked automatic clipboard read is never a dead end.
@@ -500,6 +505,7 @@ private fun RowAction(text: String, onClick: () -> Unit) {
 fun BottomDock(
     current: String,
     onHome: () -> Unit,
+    onFiles: () -> Unit,
     onSetup: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -513,6 +519,7 @@ fun BottomDock(
         horizontalArrangement = Arrangement.SpaceEvenly
     ) {
         DockItem("Home", current == "home", onHome)
+        DockItem("Files", current == "files", onFiles)
         DockItem("Setup", current == "setup", onSetup)
     }
 }

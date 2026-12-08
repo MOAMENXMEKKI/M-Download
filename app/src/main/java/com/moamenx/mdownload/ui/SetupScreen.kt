@@ -335,6 +335,7 @@ private fun swatchColors(choice: ThemeChoice): List<Color> = when (choice) {
     ThemeChoice.SOFT -> listOf(Color(0xFFEDE9FF), Color(0xFF7B5CFF), Color(0xFF4E8CFF))
     ThemeChoice.PAPER -> listOf(Color(0xFFF6E7D2), Color(0xFFB45309), Color(0xFF1B1A17))
     ThemeChoice.INK -> listOf(Color(0xFF181B20), Color(0xFF34D399), Color(0xFF22D3EE))
+    ThemeChoice.VIOLET -> listOf(Color(0xFFEDEAFF), Color(0xFF5B4BFF), Color(0xFF8B5CF6))
 }
 
 @Composable

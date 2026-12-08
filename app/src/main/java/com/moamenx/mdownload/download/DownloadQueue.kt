@@ -66,22 +66,29 @@ object DownloadQueue {
 
         try {
             var lastReported = -1
-            val onProgress: (Int) -> Unit = { raw ->
+            val onProgress: (Int, Long, Long, Long) -> Unit = { raw, done, total, speed ->
                 val percent = raw.coerceIn(0, 100)
                 if (percent != lastReported) {
                     lastReported = percent
-                    task = task.copy(state = TaskState.DOWNLOADING, progress = percent, updatedAt = now())
-                    TaskStore.reportProgress(task.id, percent)
+                    task = task.copy(
+                        state = TaskState.DOWNLOADING,
+                        progress = percent,
+                        bytesDone = done,
+                        bytesTotal = total,
+                        speedBps = speed,
+                        updatedAt = now()
+                    )
+                    TaskStore.reportLive(task.id, percent, done, total, speed)
                     onUpdate(task)
                 }
             }
 
             val produced: File = if (task.kind == DownloadKind.FILE) {
-                onProgress(0)
+                onProgress(0, 0L, 0L, 0L)
                 DirectDownloader.download(
                     url = task.url,
                     target = File(workDir, nameForDirectLink(task.url)),
-                    onProgress = onProgress,
+                    onProgress = { percent, done, total -> onProgress(percent, done, total, 0L) },
                     isCanceled = { isCanceled(task.id) }
                 )
             } else {

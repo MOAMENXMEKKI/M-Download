@@ -83,6 +83,8 @@ jobs:
               you copied again is taken again.
             - A visible Paste from clipboard button sits under the link field, so the one tap
               path is always there.
+            - The header photo is gone. The home screen starts with the link field and shows the
+              details right below it.
 
             Highest quality video from YouTube, Instagram, TikTok and Pinterest, audio only when
             you want just the sound, and full resolution images. Paste a link or share one to the

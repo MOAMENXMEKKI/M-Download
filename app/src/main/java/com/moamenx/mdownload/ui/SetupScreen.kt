@@ -33,6 +33,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import com.moamenx.mdownload.R
@@ -347,7 +348,7 @@ private fun IconPickerCard(vm: HomeViewModel) {
             SectionLabel("Launcher icon")
             Spacer(Modifier.height(4.dp))
             Text(
-                text = "The green arrow, or a white M on the colour you pick. Android swaps the icon through a launcher alias, " +
+                text = "The mint arrow, or a white M on the colour you pick. Android swaps the icon through a launcher alias, " +
                     "so a few launchers keep the old one until you remove the shortcut and add it again.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -411,15 +412,16 @@ private fun IconPreview(variant: String) {
 }
 
 private fun foregroundRes(variant: String): Int = when (variant) {
-    "green_arrow" -> R.mipmap.ic_launcher_green
+    "mint_arrow" -> R.mipmap.ic_launcher_mark
     "monoline_lightblue" -> R.mipmap.ic_launcher_monoline_lightblue_foreground
     "integrated_mint" -> R.mipmap.ic_launcher_integrated_mint_foreground
     "integrated_lightblue" -> R.mipmap.ic_launcher_integrated_lightblue_foreground
     else -> R.mipmap.ic_launcher_monoline_mint_foreground
 }
 
+@Composable
 private fun iconBackground(variant: String): Color = when (variant) {
-    "green_arrow" -> Color(0xFF0A5C46)
+    "mint_arrow" -> colorResource(R.color.ic_launcher_background)
     "monoline_lightblue", "integrated_lightblue" -> Color(0xFFBEE7F5)
     else -> Color(0xFFBFF0DC)
 }

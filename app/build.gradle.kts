@@ -12,8 +12,8 @@ android {
         applicationId = "com.moamenx.mdownload"
         minSdk = 24
         targetSdk = 35
-        versionCode = 10
-        versionName = "0.1.9"
+        versionCode = 11
+        versionName = "0.1.10"
     }
 
     splits {
@@ -93,3 +93,4 @@ dependencies {
     implementation("io.github.junkfood02.youtubedl-android:library:$youtubedlAndroid")
     implementation("io.github.junkfood02.youtubedl-android:ffmpeg:$youtubedlAndroid")
 }
+

@@ -82,6 +82,11 @@ jobs:
               breaks a near tie: an h264 stream within 5% of the best picture size goes first,
               because it plays everywhere, but a real step up in resolution is never given up for
               it. The stamped download copy stays as the last resort only.
+            - A TikTok post that will not serve is now described correctly. The page says 10249
+              when a post exists but is withheld (restricted, region locked or marked not
+              available) and 10204 when there is nothing at that address; the app reads that code
+              and says which, instead of leaving a bare RETRY. Nothing is claimed to be fixed for
+              a post TikTok will not hand over.
             - 0.1.8 carried the rest: files save under their real name (author and post id, with
               the extension from the file the server sends), rows name the site and the format,
               and finished rows can be deleted or cleared along with their files.

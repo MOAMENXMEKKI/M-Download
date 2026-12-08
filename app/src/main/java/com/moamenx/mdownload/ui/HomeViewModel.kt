@@ -20,7 +20,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-/** One row in the format list on the resolve sheet. */
+/** One row in the format list shown inline under the input. */
 data class FormatOption(
     val id: String,
     val title: String,
@@ -47,14 +47,36 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
         private set
     var note by mutableStateOf("")
         private set
-    var sheetOpen by mutableStateOf(false)
+
+    var theme by mutableStateOf(ThemeChoice.from(Prefs.themeName))
         private set
-    var clipboardLink by mutableStateOf<String?>(null)
+    var iconName by mutableStateOf(Prefs.iconName)
+        private set
+    var autoDownload by mutableStateOf(Prefs.autoDownload)
         private set
 
-    private var lastSeenClipboard: String? = null
-    private var dismissedClipboard: String? = null
+    // Header photo, stored as a scale plus a focus offset in fractions of the frame.
+    var headerPath by mutableStateOf("")
+        private set
+    var headerScale by mutableStateOf(1f)
+        private set
+    var headerFocusX by mutableStateOf(0f)
+        private set
+    var headerFocusY by mutableStateOf(0f)
+        private set
+
     private var resolveToken = 0
+
+    init {
+        headerPath = Prefs.headerPath
+        headerScale = Prefs.headerScale
+        headerFocusX = Prefs.headerFocusX
+        headerFocusY = Prefs.headerFocusY
+    }
+
+    /** True when the inline block should show the error state. */
+    val resolveFailed: Boolean
+        get() = url.isNotBlank() && !resolving && resolvedTitle.isBlank()
 
     val formats: List<FormatOption>
         get() = when (kind) {
@@ -75,10 +97,6 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
             )
         }
 
-    /** True when the sheet is showing a link the engine could not read. */
-    val sheetFailed: Boolean
-        get() = sheetOpen && !resolving && resolvedTitle.isBlank()
-
     fun onUrlChange(value: String) {
         url = value
         clearResolved()
@@ -95,27 +113,18 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
         quality = id
     }
 
-    /** Used by the paste card, the browser toolbar and the share intent. */
-    fun openFor(link: String) {
+    /** Fills the field with a link and reads it. With auto-download on, a good link starts itself. */
+    fun openFor(link: String, autoStart: Boolean? = null) {
         val clean = link.trim()
         if (clean.isEmpty()) return
         url = clean
         clearResolved()
-        sheetOpen = true
-        resolve()
+        kind = LinkKinds.detect(clean)
+        quality = "best"
+        resolve(autoStart = autoStart ?: autoDownload)
     }
 
-    fun openSheet() {
-        if (url.isBlank()) return
-        sheetOpen = true
-        if (resolvedTitle.isBlank() && !resolving) resolve()
-    }
-
-    fun closeSheet() {
-        sheetOpen = false
-    }
-
-    fun resolve() {
+    fun resolve(autoStart: Boolean = false) {
         val link = url.trim()
         if (link.isEmpty()) return
         val token = ++resolveToken
@@ -124,6 +133,7 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
             resolvedUploader = ""
             resolvedDuration = 0
             note = ""
+            if (autoStart) download()
             return
         }
         viewModelScope.launch {
@@ -132,15 +142,12 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
             val info = withContext(Dispatchers.IO) { YtDlpEngine.resolveInfo(link) }
             if (token != resolveToken) return@launch
             resolving = false
-            applyInfo(info)
+            resolvedTitle = info?.title.orEmpty()
+            resolvedUploader = info?.uploader.orEmpty()
+            resolvedDuration = info?.durationSeconds ?: 0
+            note = if (info == null) YtDlpEngine.lastError.orEmpty() else ""
+            if (autoStart && info != null) download()
         }
-    }
-
-    private fun applyInfo(info: LinkInfo?) {
-        resolvedTitle = info?.title.orEmpty()
-        resolvedUploader = info?.uploader.orEmpty()
-        resolvedDuration = info?.durationSeconds ?: 0
-        note = if (info == null) YtDlpEngine.lastError.orEmpty() else ""
     }
 
     fun download() {
@@ -158,9 +165,62 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
             DownloadQueue.start(getApplication())
             url = ""
             clearResolved()
-            sheetOpen = false
             note = ""
         }
+    }
+
+    /**
+     * Takes a link from the clipboard without being asked. Skips the same link twice, skips
+     * anything that does not look like media, and stays out of the way while a link is
+     * already in the field or a download is running.
+     */
+    fun autoIntake(link: String): Boolean {
+        val clean = link.trim()
+        if (clean.isEmpty()) return false
+        if (!LinkKinds.worthTaking(clean)) return false
+        if (Prefs.lastIntake == clean) return false
+        if (url.isNotBlank() || resolving) return false
+        if (tasks.value.any { it.state.isActive }) return false
+        if (tasks.value.any { it.url == clean && it.state == TaskState.COMPLETED }) return false
+        Prefs.lastIntake = clean
+        openFor(clean)
+        return true
+    }
+
+    fun chooseAutoDownload(enabled: Boolean) {
+        autoDownload = enabled
+        Prefs.autoDownload = enabled
+    }
+
+    fun chooseTheme(choice: ThemeChoice) {
+        theme = choice
+        Prefs.themeName = choice.id
+    }
+
+    fun chooseIcon(name: String) {
+        iconName = name
+        IconSwitcher.apply(getApplication(), name)
+    }
+
+    fun setHeaderPhoto(path: String) {
+        Prefs.headerPath = path
+        saveHeaderPlacement(1f, 0f, 0f)
+        headerPath = path
+    }
+
+    fun saveHeaderPlacement(scale: Float, focusX: Float, focusY: Float) {
+        Prefs.headerScale = scale
+        Prefs.headerFocusX = focusX
+        Prefs.headerFocusY = focusY
+        headerScale = scale
+        headerFocusX = focusX
+        headerFocusY = focusY
+    }
+
+    fun removeHeaderPhoto() {
+        Prefs.headerPath = ""
+        headerPath = ""
+        saveHeaderPlacement(1f, 0f, 0f)
     }
 
     fun cancel(id: Long) = DownloadQueue.cancel(id)
@@ -190,113 +250,6 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
     fun engineReady(): Boolean = YtDlpEngine.isReady()
 
     fun engineError(): String = YtDlpEngine.lastError.orEmpty()
-
-    /**
-     * Called when the app comes to the foreground. Android only hands the clipboard to a
-     * focused app (API 29+), so this can never run from a background service.
-     */
-    fun offerClipboard(link: String) {
-        if (link == lastSeenClipboard) return
-        lastSeenClipboard = link
-        if (link == dismissedClipboard) return
-        if (url.isNotBlank() || sheetOpen) return
-        clipboardLink = link
-    }
-
-    fun useClipboard() {
-        val link = clipboardLink
-        clipboardLink = null
-        if (link != null) openFor(link)
-    }
-
-    fun dismissClipboard() {
-        dismissedClipboard = clipboardLink
-        clipboardLink = null
-    }
-
-    fun clearNote() {
-        note = ""
-    }
-
-    var theme by mutableStateOf(ThemeChoice.from(Prefs.themeName))
-        private set
-
-    var iconName by mutableStateOf(Prefs.iconName)
-        private set
-
-    fun chooseIcon(name: String) {
-        iconName = name
-        IconSwitcher.apply(getApplication(), name)
-    }
-
-    fun chooseTheme(choice: ThemeChoice) {
-        theme = choice
-        Prefs.themeName = choice.id
-    }
-
-    // Header photo, stored as a scale plus a focus offset in fractions of the frame.
-    var headerPath by mutableStateOf("")
-        private set
-    var headerScale by mutableStateOf(1f)
-        private set
-    var headerFocusX by mutableStateOf(0f)
-        private set
-    var headerFocusY by mutableStateOf(0f)
-        private set
-
-    init {
-        headerPath = Prefs.headerPath
-        headerScale = Prefs.headerScale
-        headerFocusX = Prefs.headerFocusX
-        headerFocusY = Prefs.headerFocusY
-    }
-
-    fun setHeaderPhoto(path: String) {
-        Prefs.headerPath = path
-        saveHeaderPlacement(1f, 0f, 0f)
-        headerPath = path
-    }
-
-    fun saveHeaderPlacement(scale: Float, focusX: Float, focusY: Float) {
-        Prefs.headerScale = scale
-        Prefs.headerFocusX = focusX
-        Prefs.headerFocusY = focusY
-        headerScale = scale
-        headerFocusX = focusX
-        headerFocusY = focusY
-    }
-
-    fun removeHeaderPhoto() {
-        Prefs.headerPath = ""
-        headerPath = ""
-        saveHeaderPlacement(1f, 0f, 0f)
-    }
-
-    /**
-     * Takes a link from the clipboard and starts it without asking: the kind is detected
-     * from the link, the mode follows, and the queue starts. Skips a link that is already
-     * queued, running or finished, and skips anything that does not look like media.
-     */
-    fun autoIntake(link: String): Boolean {
-        val clean = link.trim()
-        if (clean.isEmpty()) return false
-        if (!LinkKinds.worthTaking(clean)) return false
-        if (Prefs.lastIntake == clean) return false
-        val busy = tasks.value.any { it.url == clean && (it.state.isActive || it.state == TaskState.COMPLETED) }
-        if (busy) return false
-        val detected = LinkKinds.detect(clean)
-        kind = detected
-        quality = "best"
-        url = ""
-        clearResolved()
-        Prefs.lastIntake = clean
-        val task = DownloadTask(id = 0, url = clean, title = hostLabel(clean), kind = detected, quality = "best")
-        viewModelScope.launch {
-            TaskStore.add(task)
-            DownloadQueue.start(getApplication())
-        }
-        return true
-    }
 
     private fun clearResolved() {
         resolvedTitle = ""

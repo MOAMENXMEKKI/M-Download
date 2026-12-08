@@ -51,6 +51,13 @@ object Prefs {
             if (ready()) sp.edit().putString(KEY_ICON, value).apply()
         }
 
+    /** When false, a clipboard link is still filled in and read, but never started by itself. */
+    var autoDownload: Boolean
+        get() = if (ready()) sp.getBoolean(KEY_AUTO_DOWNLOAD, true) else true
+        set(value) {
+            if (ready()) sp.edit().putBoolean(KEY_AUTO_DOWNLOAD, value).apply()
+        }
+
     /** Last link that was taken from the clipboard, so a resume does not download it twice. */
     var lastIntake: String
         get() = if (ready()) sp.getString(KEY_LAST_INTAKE, "").orEmpty() else ""
@@ -65,4 +72,5 @@ object Prefs {
     private const val KEY_THEME = "theme"
     private const val KEY_ICON = "icon"
     private const val KEY_LAST_INTAKE = "last_intake"
+    private const val KEY_AUTO_DOWNLOAD = "auto_download"
 }

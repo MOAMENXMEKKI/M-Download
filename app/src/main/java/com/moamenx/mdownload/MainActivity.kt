@@ -47,8 +47,7 @@ class MainActivity : ComponentActivity() {
                 ) {
                     AppShell(
                         vm = viewModel,
-                        onOpen = { task -> openTask(task) },
-                        onOpenExternal = { link -> openExternal(link) }
+                        onOpen = { task -> openTask(task) }
                     )
                 }
             }
@@ -75,7 +74,7 @@ class MainActivity : ComponentActivity() {
         if (intent.action != Intent.ACTION_SEND) return
         val shared = intent.getStringExtra(Intent.EXTRA_TEXT) ?: return
         val link = Regex("https?://\\S+").find(shared)?.value ?: return
-        viewModel.openFor(link)
+        viewModel.openFor(link, autoStart = true)
     }
 
     /**
@@ -90,7 +89,8 @@ class MainActivity : ComponentActivity() {
         val text = clip.getItemAt(0).coerceToText(this)?.toString().orEmpty()
         val link = Regex("https?://\\S+").find(text)?.value ?: return
         if (viewModel.autoIntake(link)) {
-            Toast.makeText(this, "Started from the clipboard", Toast.LENGTH_SHORT).show()
+            val message = if (viewModel.autoDownload) "Started from the clipboard" else "Link taken from the clipboard"
+            Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -108,11 +108,6 @@ class MainActivity : ComponentActivity() {
             setDataAndType(Uri.parse(uri), MediaPublisher.mimeFor(task.fileName))
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
-        runCatching { startActivity(intent) }
-    }
-
-    private fun openExternal(link: String) {
-        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(link))
         runCatching { startActivity(intent) }
     }
 }

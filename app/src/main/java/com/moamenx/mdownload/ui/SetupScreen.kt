@@ -19,6 +19,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -57,6 +58,39 @@ fun SetupScreen(vm: HomeViewModel, contentPadding: PaddingValues) {
         }
 
         item { IconPickerCard(vm) }
+
+        item {
+            FrostedCard {
+                Column(Modifier.padding(18.dp)) {
+                    SectionLabel("Intake")
+                    Spacer(Modifier.height(10.dp))
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text(
+                                text = "Start a download on its own",
+                                style = MaterialTheme.typography.titleSmall,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                            Spacer(Modifier.height(3.dp))
+                            Text(
+                                text = if (vm.autoDownload) {
+                                    "A link copied in another app is filled in, read and started when you come back."
+                                } else {
+                                    "A link copied in another app is filled in and read. You press the download button."
+                                },
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        Spacer(Modifier.width(14.dp))
+                        Switch(
+                            checked = vm.autoDownload,
+                            onCheckedChange = vm::chooseAutoDownload
+                        )
+                    }
+                }
+            }
+        }
 
         item {
             FrostedCard {

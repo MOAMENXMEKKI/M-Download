@@ -479,7 +479,6 @@ private fun RowAction(text: String, onClick: () -> Unit) {
 fun BottomDock(
     current: String,
     onHome: () -> Unit,
-    onBrowse: () -> Unit,
     onSetup: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -493,7 +492,6 @@ fun BottomDock(
         horizontalArrangement = Arrangement.SpaceEvenly
     ) {
         DockItem("Home", current == "home", onHome)
-        DockItem("Browse", current == "browse", onBrowse)
         DockItem("Setup", current == "setup", onSetup)
     }
 }

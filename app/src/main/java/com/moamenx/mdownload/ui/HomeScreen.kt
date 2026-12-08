@@ -82,36 +82,16 @@ fun HomeScreen(
 
         item { Header(subtitle) }
 
-        vm.clipboardLink?.let { link ->
-            item {
-                ClipboardCard(
-                    link = link,
-                    onUse = vm::useClipboard,
-                    onDismiss = vm::dismissClipboard
-                )
-            }
-        }
-
         item {
             PasteCard(
                 value = vm.url,
                 onValueChange = vm::onUrlChange,
                 onPaste = onPaste,
-                onSubmit = { if (vm.url.isNotBlank()) vm.openSheet() }
+                onSubmit = { if (vm.url.isNotBlank()) vm.resolve() }
             )
         }
 
-        item {
-            SegmentedPills(
-                options = listOf(
-                    DownloadKind.VIDEO to "Video",
-                    DownloadKind.AUDIO to "Audio",
-                    DownloadKind.IMAGE to "Image"
-                ),
-                selected = vm.kind,
-                onSelect = vm::onKindChange
-            )
-        }
+        item { InlineResolve(vm) }
 
         item {
             Row(
@@ -191,60 +171,6 @@ private fun Header(subtitle: String) {
                 text = "MM",
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.primary
-            )
-        }
-    }
-}
-
-@Composable
-private fun ClipboardCard(link: String, onUse: () -> Unit, onDismiss: () -> Unit) {
-    FrostedCard {
-        Row(Modifier.padding(start = 16.dp, end = 8.dp, top = 12.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(
-                Modifier
-                    .size(34.dp)
-                    .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.primaryContainer),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = Glyphs.link,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(16.dp)
-                )
-            }
-            Spacer(Modifier.width(12.dp))
-            Column(Modifier.weight(1f)) {
-                SectionLabel("Link in clipboard")
-                Spacer(Modifier.height(2.dp))
-                Text(
-                    text = link,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-            Spacer(Modifier.width(8.dp))
-            Text(
-                text = "USE",
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier
-                    .clip(RoundedCornerShape(50))
-                    .clickable(onClick = onUse)
-                    .padding(horizontal = 12.dp, vertical = 10.dp)
-            )
-            Icon(
-                imageVector = Icons.Rounded.Close,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier
-                    .size(32.dp)
-                    .clip(CircleShape)
-                    .clickable(onClick = onDismiss)
-                    .padding(8.dp)
             )
         }
     }

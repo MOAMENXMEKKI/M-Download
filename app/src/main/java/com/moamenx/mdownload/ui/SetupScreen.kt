@@ -348,7 +348,7 @@ private fun IconPickerCard(vm: HomeViewModel) {
             SectionLabel("Launcher icon")
             Spacer(Modifier.height(4.dp))
             Text(
-                text = "Pick the launcher icon: maroon A or B, the mint arrow, or a white M on a colour. Android swaps the icon through a launcher alias, " +
+                text = "Pick the launcher icon: Crown White, Crown Deep, or Warm Beige. Android swaps the icon through a launcher alias, " +
                     "so a few launchers keep the old one until you remove the shortcut and add it again.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -412,20 +412,14 @@ private fun IconPreview(variant: String) {
 }
 
 private fun foregroundRes(variant: String): Int = when (variant) {
-    "maroon_a" -> R.mipmap.ic_launcher_a_preview
-    "maroon_b" -> R.mipmap.ic_launcher_b_preview
-    "mint_arrow" -> R.mipmap.ic_launcher_mark
-    "monoline_lightblue" -> R.mipmap.ic_launcher_monoline_lightblue_foreground
-    "integrated_mint" -> R.mipmap.ic_launcher_integrated_mint_foreground
-    "integrated_lightblue" -> R.mipmap.ic_launcher_integrated_lightblue_foreground
-    else -> R.mipmap.ic_launcher_monoline_mint_foreground
+    "crown_deep" -> R.mipmap.ic_launcher_crown_deep_preview
+    "crown_beige" -> R.mipmap.ic_launcher_crown_beige_preview
+    else -> R.mipmap.ic_launcher_crown_white_preview
 }
 
 @Composable
 private fun iconBackground(variant: String): Color = when (variant) {
-    "maroon_a" -> colorResource(R.color.ic_launcher_a_background)
-    "maroon_b" -> colorResource(R.color.ic_launcher_b_background)
-    "mint_arrow" -> colorResource(R.color.ic_launcher_background)
-    "monoline_lightblue", "integrated_lightblue" -> Color(0xFFBEE7F5)
-    else -> Color(0xFFBFF0DC)
+    "crown_deep" -> colorResource(R.color.ic_launcher_crown_deep_background)
+    "crown_beige" -> colorResource(R.color.ic_launcher_crown_beige_background)
+    else -> colorResource(R.color.ic_launcher_crown_white_background)
 }

@@ -14,8 +14,8 @@
         android:name=".MDownloadApp"
         android:allowBackup="false"
         android:extractNativeLibs="true"
-        android:icon="@mipmap/ic_launcher_a"
-        android:roundIcon="@mipmap/ic_launcher_a_round"
+        android:icon="@mipmap/ic_launcher_crown_white"
+        android:roundIcon="@mipmap/ic_launcher_crown_white_round"
         android:label="@string/app_name"
         android:requestLegacyExternalStorage="true"
         android:supportsRtl="true"
@@ -26,8 +26,8 @@
             android:name=".MainActivity"
             android:exported="true"
             android:launchMode="singleTask"
-            android:icon="@mipmap/ic_launcher_a"
-            android:roundIcon="@mipmap/ic_launcher_a_round"
+            android:icon="@mipmap/ic_launcher_crown_white"
+            android:roundIcon="@mipmap/ic_launcher_crown_white_round"
             android:theme="@style/Theme.MDownload">
 
             <intent-filter>
@@ -38,12 +38,12 @@
         </activity>
 
         <activity-alias
-            android:name=".IconMaroonA"
+            android:name=".IconCrownWhite"
             android:targetActivity=".MainActivity"
             android:exported="true"
             android:enabled="true"
-            android:icon="@mipmap/ic_launcher_a"
-            android:roundIcon="@mipmap/ic_launcher_a_round"
+            android:icon="@mipmap/ic_launcher_crown_white"
+            android:roundIcon="@mipmap/ic_launcher_crown_white_round"
             android:label="@string/app_name">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -52,12 +52,12 @@
         </activity-alias>
 
         <activity-alias
-            android:name=".IconMaroonB"
+            android:name=".IconCrownDeep"
             android:targetActivity=".MainActivity"
             android:exported="true"
             android:enabled="false"
-            android:icon="@mipmap/ic_launcher_b"
-            android:roundIcon="@mipmap/ic_launcher_b_round"
+            android:icon="@mipmap/ic_launcher_crown_deep"
+            android:roundIcon="@mipmap/ic_launcher_crown_deep_round"
             android:label="@string/app_name">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -66,64 +66,12 @@
         </activity-alias>
 
         <activity-alias
-            android:name=".IconMintArrow"
+            android:name=".IconCrownBeige"
             android:targetActivity=".MainActivity"
             android:exported="true"
             android:enabled="false"
-            android:icon="@mipmap/ic_launcher"
-            android:roundIcon="@mipmap/ic_launcher_round"
-            android:label="@string/app_name">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
-        </activity-alias>
-
-        <activity-alias
-            android:name=".IconMonolineMint"
-            android:targetActivity=".MainActivity"
-            android:exported="true"
-            android:enabled="false"
-            android:icon="@mipmap/ic_launcher_monoline_mint"
-            android:label="@string/app_name">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
-        </activity-alias>
-
-        <activity-alias
-            android:name=".IconMonolineLightblue"
-            android:targetActivity=".MainActivity"
-            android:exported="true"
-            android:enabled="false"
-            android:icon="@mipmap/ic_launcher_monoline_lightblue"
-            android:label="@string/app_name">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
-        </activity-alias>
-
-        <activity-alias
-            android:name=".IconIntegratedMint"
-            android:targetActivity=".MainActivity"
-            android:exported="true"
-            android:enabled="false"
-            android:icon="@mipmap/ic_launcher_integrated_mint"
-            android:label="@string/app_name">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
-        </activity-alias>
-
-        <activity-alias
-            android:name=".IconIntegratedLightblue"
-            android:targetActivity=".MainActivity"
-            android:exported="true"
-            android:enabled="false"
-            android:icon="@mipmap/ic_launcher_integrated_lightblue"
+            android:icon="@mipmap/ic_launcher_crown_beige"
+            android:roundIcon="@mipmap/ic_launcher_crown_beige_round"
             android:label="@string/app_name">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />

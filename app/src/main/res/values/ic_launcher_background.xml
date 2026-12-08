@@ -1,6 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <!-- The launcher icon colours live here and nowhere else. -->
-    <color name="ic_launcher_background">#101418</color>
-    <color name="ic_launcher_mark">#17C8A8</color>
-</resources>

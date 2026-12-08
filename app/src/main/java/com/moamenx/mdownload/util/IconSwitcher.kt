@@ -12,10 +12,7 @@ import com.moamenx.mdownload.data.Prefs
  */
 object IconSwitcher {
 
-    val variants = listOf(
-        "maroon_a", "maroon_b", "mint_arrow",
-        "monoline_mint", "monoline_lightblue", "integrated_mint", "integrated_lightblue"
-    )
+    val variants = listOf("crown_white", "crown_deep", "crown_beige")
 
     private fun componentFor(name: String): String {
         val camel = name.split('_').joinToString("") { part ->
@@ -25,7 +22,7 @@ object IconSwitcher {
     }
 
     fun apply(context: Context, name: String) {
-        val chosen = if (name in variants) name else "maroon_a"
+        val chosen = if (name in variants) name else "crown_white"
         variants.forEach { variant ->
             val component = ComponentName(context.packageName, componentFor(variant))
             val desired = if (variant == chosen) {

@@ -70,22 +70,22 @@ jobs:
       - name: Publish the GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v0.1.2
-          name: M Download 0.1.2
+          tag_name: v0.1.4
+          name: M Download 0.1.4
           body: |
             Signed release build of M Download.
 
-            What changed in 0.1.2:
-            - The home screen follows the new layout: app header, a big Downloads title with
-              today's count, one paste card with the mode switch inside it, then Recent rows.
-            - Every download shows real progress where it happens: thumbnail, filename, size,
-              speed, a bar with the percentage, and cancel. No guessing whether it is moving.
-            - A link that was already downloaded does not start again by itself. The app keeps a
-              record of the last handled links, so a shared link that stays in the clipboard
-              cannot re-download on its own. Tap download to get another copy on purpose.
-            - A Files tab lists everything saved, newest first, next to Home and Setup.
-            - Violet is a fourth theme, the indigo and purple palette, and every colour on the new
-              layout comes from the theme, so switching themes repaints all of it.
+            What changed in 0.1.4:
+            - TikTok links work. The app follows a short link to the real address, then reads
+              TikTok's own page the way a phone browser does and downloads the file it finds.
+              The embedded engine is still there as the fallback.
+            - Short share links from any site are followed before anything else happens, so the
+              right extractor runs instead of the plain file fetcher.
+            - The engine now goes out as a phone browser (mobile user agent and accept-language),
+              which is what these sites expect.
+            - When a post needs an account, the app says that instead of "no media file here".
+            - The download engine updates itself in the background at start up, so an old engine
+              cannot silently stop reading a site.
 
             Highest quality video from YouTube, Instagram, TikTok and Pinterest, audio only when
             you want just the sound, and full resolution images. Paste a link or share one to the

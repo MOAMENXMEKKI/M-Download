@@ -200,6 +200,8 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
                     if (autoStart) download()
                     return@launch
                 }
+                // The page gave no file: say why, in the app's own words rather than a bare retry.
+                note = TikTok.lastError.ifBlank { "TikTok gave no file for this post." }
             }
 
             if (Pinterest.isPinterest(target)) {

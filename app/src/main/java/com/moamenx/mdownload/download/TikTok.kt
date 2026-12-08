@@ -26,6 +26,10 @@ object TikTok {
     var lastTrace: String = ""
         private set
 
+    /** Why a post gave no file, in words a person can act on. Empty after a good read. */
+    var lastError: String = ""
+        private set
+
     private const val DESKTOP_USER_AGENT =
         "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 " +
             "(KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36"
@@ -58,10 +62,12 @@ object TikTok {
 
     /** Reads the page and returns the media behind it, or null when the page gives nothing. */
     fun resolve(url: String): Media? {
+        lastError = ""
         val page = runCatching { fetch(url) }.getOrNull()
         val html = page?.html
         if (html.isNullOrBlank()) {
             lastTrace = "The page did not load."
+            lastError = "The page did not load."
             return null
         }
 
@@ -78,7 +84,11 @@ object TikTok {
 
         if (item != null && item.candidates.isNotEmpty()) {
             val live = firstThatAnswers(item.candidates, page.url)
-            if (live == null) return null
+            if (live == null) {
+                lastError = "TikTok's file address refused the request (${lastTrace}). The post may " +
+                    "be restricted, or the network it is on is blocked."
+                return null
+            }
             return Media(
                 mediaUrl = live,
                 title = item.title.ifBlank {
@@ -98,7 +108,11 @@ object TikTok {
             downloadAddr.find(html)?.groupValues?.get(1)?.let(::unescape)
         ).filter { it.startsWith("http") }
         if (loose.isNotEmpty()) {
-            val live = firstThatAnswers(loose, page.url) ?: return null
+            val live = firstThatAnswers(loose, page.url)
+            if (live == null) {
+                lastError = "TikTok's file address refused the request (${lastTrace})."
+                return null
+            }
             val who = handleInUrl.find(url)?.groupValues?.get(1)
                 ?: author.find(html)?.groupValues?.get(1).orEmpty()
             val id = idInUrl.find(page.url)?.groupValues?.get(1)
@@ -113,7 +127,31 @@ object TikTok {
         if (photo != null && photo.startsWith("http")) {
             return Media(photo, "", handleInUrl.find(url)?.groupValues?.get(1).orEmpty(), photo, isVideo = false)
         }
+
+        // No file at all. The page says which case it is: 10249 means the post is there but
+        // withheld (restricted, region locked, or marked not available), 10204 means there is
+        // nothing at that address. Telling those apart is the difference between "not for you"
+        // and "gone", so the person is told the right one.
+        val status = statusCode(html)
+        lastError = when (status) {
+            10249 -> "TikTok will not serve this post. It exists, but it is restricted, region " +
+                "locked or marked as not available, so there is no file to download."
+            10204 -> "This post is gone or private. TikTok has nothing at that address."
+            else -> "TikTok gave no file for this post (page status $status)."
+        }
+        lastTrace = "page statusCode $status"
         return null
+    }
+
+    /** The page's own status for the post: 0 when it served the item, 10249 when it withheld it. */
+    private fun statusCode(html: String): Int {
+        val blob = findObject(html, "__DEFAULT_SCOPE__") ?: return -1
+        val scope = runCatching { JSONObject(blob) }.getOrNull() ?: return -1
+        for (key in listOf("webapp.reflow.video.detail", "webapp.video-detail")) {
+            val detail = scope.optJSONObject(key) ?: continue
+            return detail.optInt("statusCode", 0)
+        }
+        return -1
     }
 
     /** The post object out of the page's rehydration JSON, or the first itemStruct it holds. */
@@ -125,19 +163,12 @@ object TikTok {
             }
             val who = obj.optJSONObject("author")?.optString("uniqueId").orEmpty()
             val video = obj.optJSONObject("video")
-            val candidates = mutableListOf<String>()
             val bits = video?.optJSONArray("bitrateInfo")
-            if (bits != null) {
-                // Highest bitrate first. This is the clean stream, not the stamped download.
-                (0 until bits.length())
-                    .mapNotNull { bits.optJSONObject(it) }
-                    .sortedByDescending { it.optInt("Bitrate") }
-                    .forEach { entry ->
-                        entry.optJSONObject("PlayAddr")?.optJSONArray("UrlList")?.let { list ->
-                            if (list.length() > 0) candidates.add(list.optString(0))
-                        }
-                    }
-            }
+            val ranked = rankStreams(bits)
+            val candidates = mutableListOf<String>()
+            ranked.forEach { candidates.add(it.url) }
+            // The single play address is the same file as one of the entries above; it is kept
+            // as a fallback for pages that list no bitrates at all.
             listOf("playAddr", "downloadAddr").forEach { key ->
                 val value = video?.optString(key).orEmpty()
                 if (value.isNotBlank()) candidates.add(value)
@@ -151,6 +182,52 @@ object TikTok {
                 hasBitrates = bits != null && bits.length() > 0
             )
         }.getOrNull()
+    }
+
+    /** One clean stream the page offers, with what it is worth. */
+    private data class Stream(
+        val url: String,
+        val width: Int,
+        val height: Int,
+        val bitrate: Int,
+        val codec: String
+    ) {
+        val area: Int get() = width * height
+        val isH264: Boolean get() = codec.contains("h264") || codec.contains("avc")
+    }
+
+    /**
+     * The clean streams, best first. Resolution leads and bitrate follows, so a real step up in
+     * picture size wins even when it is the smaller file. Codec only breaks a tie: when a
+     * stream within 5% of the best picture size is h264, it goes first, because h264 plays
+     * everywhere without a decoder question. A genuine resolution step is never given up for it.
+     */
+    private fun rankStreams(bits: org.json.JSONArray?): List<Stream> {
+        if (bits == null || bits.length() == 0) return emptyList()
+        val streams = (0 until bits.length()).mapNotNull { index ->
+            val entry = bits.optJSONObject(index) ?: return@mapNotNull null
+            val play = entry.optJSONObject("PlayAddr") ?: return@mapNotNull null
+            val list = play.optJSONArray("UrlList") ?: return@mapNotNull null
+            val url = if (list.length() > 0) list.optString(0) else ""
+            if (!url.startsWith("http")) return@mapNotNull null
+            Stream(
+                url = url,
+                width = play.optInt("Width"),
+                height = play.optInt("Height"),
+                bitrate = entry.optInt("Bitrate"),
+                codec = entry.optString("CodecType").lowercase()
+            )
+        }
+        if (streams.isEmpty()) return emptyList()
+        val bySize = streams.sortedWith(
+            compareByDescending<Stream> { it.area }
+                .thenByDescending { it.bitrate }
+                .thenBy { if (it.isH264) 0 else 1 }
+        )
+        val biggest = bySize.first().area
+        val closeH264 = bySize.firstOrNull { it.isH264 && it.area >= biggest * 0.95 }
+        val head = closeH264 ?: bySize.first()
+        return listOf(head) + bySize.filter { it.url != head.url }
     }
 
     /** Digs the post object out of whichever page shape TikTok served. */

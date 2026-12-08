@@ -18,16 +18,16 @@ jobs:
           set -e
           git config user.name "M Download"
           git config user.email "mdownload@users.noreply.github.com"
-          git fetch origin main
-          git checkout -B sync-work origin/main
-          tarball=$(ls -t -- *md-src.tar.gz | head -1)
-          echo "Applying $tarball"
-          tar -xzf "$tarball" -C .
+          # The tarball is the whole tree, so the old sources go first and nothing stale
+          # from an earlier sync can survive to break the build.
+          rm -rf app/src
+          tar -xzf 3-md-src.tar.gz -C .
           rm -f -- *md-src.tar.gz
           git add -A
           git status --short
           git commit -m "Sync source tree" || echo "nothing to commit"
-          git push origin sync-work:main
+          git fetch origin main
+          git push origin sync-work:main || (git rebase origin/main && git push origin sync-work:main)
       - uses: actions/setup-java@v4
         with:
           distribution: temurin

@@ -70,20 +70,21 @@ jobs:
       - name: Publish the GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v0.1.5
-          name: M Download 0.1.5
+          tag_name: v0.1.6
+          name: M Download 0.1.6
           body: |
             Signed release build of M Download.
 
-            What changed in 0.1.5:
-            - The launcher icon is settled: three choices, all from the final artwork.
-              Crown White (mint ground, white mark), Crown Deep (deep green ground, white mark)
-              and Warm Beige (beige ground, near black mark).
-            - Crown White is the app icon. All three are in the picker on Setup.
-            - Every other icon, colourway and launcher alias is gone, so the picker now shows
-              exactly those three and nothing else.
-
-            Nothing else changed from 0.1.4: same downloads, same TikTok fix, same layout.
+            What changed in 0.1.6:
+            - TikTok files download now. The app keeps the cookies the page hands out (ttwid and
+              friends) and sends them, with a phone browser identity and a TikTok referer, when it
+              asks for the video file. It tries the full quality address first, then the player
+              address, refreshes the cookies once if the file is refused, and checks that the file
+              really answers before it starts a download.
+            - Instagram posts are read through the media info endpoint, then the embed page, then
+              the page's own tags, so public reels and posts download too.
+            - A failed item now shows the reason and the HTTP status on its row instead of a bare
+              RETRY, and the row names the site the link came from rather than a CDN host.
 
             Highest quality video from YouTube, Instagram, TikTok and Pinterest, audio only when
             you want just the sound, and full resolution images. Paste a link or share one to the

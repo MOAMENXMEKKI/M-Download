@@ -70,22 +70,21 @@ jobs:
       - name: Publish the GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v0.1.8
-          name: M Download 0.1.8
+          tag_name: v0.1.9
+          name: M Download 0.1.9
           body: |
             Signed release build of M Download.
 
-            What changed in 0.1.8:
-            - Files are saved under the name they were always meant to have. The name worked out
-              while the link is read was never handed to the download, so every file fell back to
-              the CDN's own idea of a name and landed as download. A TikTok now saves as
-              hager_sleemfans-7716709228643126534.mp4, and the post id alone when the page gives
-              no author. The row also remembers the link that was pasted, so it names the site.
-            - TikTok files are the clean ones now. The app reads the post from the page's own
-              data, takes the highest bitrate stream from the item's bitrate list, and falls back
-              to the play address, then to the download address last. The download address is the
-              copy with the TikTok logo and the author's handle burned into the picture, so it is
-              no longer the first choice.
+            What changed in 0.1.9:
+            - TikTok files are the biggest clean copy the post offers, not the first one listed.
+              The app reads every stream in the item's bitrate list and picks by picture size
+              first and bitrate second, so a 720x1560 stream wins over a 576x1248 one. Codec only
+              breaks a near tie: an h264 stream within 5% of the best picture size goes first,
+              because it plays everywhere, but a real step up in resolution is never given up for
+              it. The stamped download copy stays as the last resort only.
+            - 0.1.8 carried the rest: files save under their real name (author and post id, with
+              the extension from the file the server sends), rows name the site and the format,
+              and finished rows can be deleted or cleared along with their files.
 
             Highest quality video from YouTube, Instagram, TikTok and Pinterest, audio only when
             you want just the sound, and full resolution images. Paste a link or share one to the

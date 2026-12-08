@@ -16,6 +16,7 @@ jobs:
       - name: Apply the source tree to main
         run: |
           set -e
+          git checkout -B sync-work
           git config user.name "M Download"
           git config user.email "mdownload@users.noreply.github.com"
           # The tarball is the whole tree, so the old sources go first and nothing stale

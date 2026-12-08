@@ -70,21 +70,22 @@ jobs:
       - name: Publish the GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v0.1.6
-          name: M Download 0.1.6
+          tag_name: v0.1.7
+          name: M Download 0.1.7
           body: |
             Signed release build of M Download.
 
-            What changed in 0.1.6:
-            - TikTok files download now. The app keeps the cookies the page hands out (ttwid and
-              friends) and sends them, with a phone browser identity and a TikTok referer, when it
-              asks for the video file. It tries the full quality address first, then the player
-              address, refreshes the cookies once if the file is refused, and checks that the file
-              really answers before it starts a download.
-            - Instagram posts are read through the media info endpoint, then the embed page, then
-              the page's own tags, so public reels and posts download too.
-            - A failed item now shows the reason and the HTTP status on its row instead of a bare
-              RETRY, and the row names the site the link came from rather than a CDN host.
+            What changed in 0.1.7:
+            - Files get real names. A TikTok video saves as the author and the post id, for
+              example hager_sleemfans-7716709228643126534.mp4, with the extension taken from the
+              file the server sends. If the page gives no author it falls back to
+              <site>-<id>.<ext>. The saved file carries its real type, so videos and images show
+              up in the gallery and the player.
+            - Rows name the site and the format instead of the CDN host, so a row reads TikTok and
+              MP4 rather than V16-webapp-prime.
+            - You can delete a download. Every finished row in Recent and in Files has a delete
+              button with a confirmation, and the file leaves the phone as well as the list.
+            - Clear finished empties the whole list of finished items and their files in one go.
 
             Highest quality video from YouTube, Instagram, TikTok and Pinterest, audio only when
             you want just the sound, and full resolution images. Paste a link or share one to the

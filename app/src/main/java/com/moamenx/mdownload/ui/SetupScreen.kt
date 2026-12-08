@@ -1,6 +1,7 @@
 package com.moamenx.mdownload.ui
 
 import androidx.compose.foundation.background
+import com.moamenx.mdownload.util.IconSwitcher
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -22,8 +23,15 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.border
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import com.moamenx.mdownload.R
 import androidx.compose.ui.unit.dp
 
 @Composable
@@ -46,6 +54,31 @@ fun SetupScreen(vm: HomeViewModel, contentPadding: PaddingValues) {
                 style = MaterialTheme.typography.headlineSmall,
                 color = MaterialTheme.colorScheme.onBackground
             )
+        }
+
+        item { IconPickerCard(vm) }
+
+        item {
+            FrostedCard {
+                Column(Modifier.padding(18.dp)) {
+                    SectionLabel("Look")
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        text = "Three directions. The choice stays until you change it.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Spacer(Modifier.height(12.dp))
+                    ThemeChoice.entries.forEach { choice ->
+                        ThemeRow(
+                            choice = choice,
+                            selected = choice == vm.theme,
+                            onClick = { vm.chooseTheme(choice) }
+                        )
+                        if (choice != ThemeChoice.entries.last()) Spacer(Modifier.height(8.dp))
+                    }
+                }
+            }
         }
 
         item {
@@ -164,12 +197,153 @@ fun SetupScreen(vm: HomeViewModel, contentPadding: PaddingValues) {
         }
 
         item {
+            FrostedCard {
+                Column(Modifier.padding(18.dp)) {
+                    SectionLabel("About")
+                    Spacer(Modifier.height(10.dp))
+                    Text(
+                        text = "M Download",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    Spacer(Modifier.height(6.dp))
+                    Text(
+                        text = stringResource(R.string.ownership_notice),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    Spacer(Modifier.height(6.dp))
+                    Text(
+                        text = "Version $version",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Spacer(Modifier.height(6.dp))
+                    Text(
+                        text = stringResource(R.string.license_notice),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Spacer(Modifier.height(12.dp))
+                    Text(
+                        text = "SOURCE ON GITHUB",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(50))
+                            .clickable {
+                                runCatching {
+                                    context.startActivity(
+                                        android.content.Intent(
+                                            android.content.Intent.ACTION_VIEW,
+                                            android.net.Uri.parse("https://github.com/MOAMENXMEKKI/M-Download")
+                                        )
+                                    )
+                                }
+                            }
+                            .padding(vertical = 6.dp)
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ThemeRow(choice: ThemeChoice, selected: Boolean, onClick: () -> Unit) {
+    val shape = RoundedCornerShape(16.dp)
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .background(if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant)
+            .clickable(onClick = onClick)
+            .padding(12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Row(Modifier.clip(RoundedCornerShape(10.dp))) {
+            swatchColors(choice).forEach { colour ->
+                Box(
+                    Modifier
+                        .size(width = 14.dp, height = 34.dp)
+                        .background(colour)
+                )
+            }
+        }
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
             Text(
-                text = "M Download $version · GPL-3.0 · built on yt-dlp",
+                text = choice.label,
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            Text(
+                text = choice.blurb,
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(top = 4.dp, bottom = 8.dp)
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        if (selected) {
+            Box(
+                Modifier
+                    .size(16.dp)
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.primary)
             )
         }
     }
+}
+
+private fun swatchColors(choice: ThemeChoice): List<Color> = when (choice) {
+    ThemeChoice.SOFT -> listOf(Color(0xFFEDE9FF), Color(0xFF7B5CFF), Color(0xFF4E8CFF))
+    ThemeChoice.PAPER -> listOf(Color(0xFFF6E7D2), Color(0xFFB45309), Color(0xFF1B1A17))
+    ThemeChoice.INK -> listOf(Color(0xFF181B20), Color(0xFF34D399), Color(0xFF22D3EE))
+}
+
+@Composable
+private fun IconPickerCard(vm: HomeViewModel) {
+    FrostedCard {
+        Column(Modifier.padding(18.dp)) {
+            SectionLabel("Launcher icon")
+            Spacer(Modifier.height(4.dp))
+            Text(
+                text = "A white M on the colour you pick. Android swaps the icon through a launcher alias, " +
+                    "so a few launchers keep the old one until you remove the shortcut and add it again.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Spacer(Modifier.height(14.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                IconSwitcher.variants.forEach { variant ->
+                    val selected = variant == vm.iconName
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Box(
+                            Modifier
+                                .size(if (selected) 58.dp else 52.dp)
+                                .clip(RoundedCornerShape(16.dp))
+                                .then(
+                                    if (selected) Modifier.border(2.dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(16.dp))
+                                    else Modifier
+                                )
+                                .clickable { vm.chooseIcon(variant) }
+                        ) {
+                            Image(
+                                painter = painterResource(iconRes(variant)),
+                                contentDescription = null,
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier.fillMaxSize()
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+private fun iconRes(variant: String): Int = when (variant) {
+    "monoline_lightblue" -> R.mipmap.ic_launcher_monoline_lightblue
+    "integrated_mint" -> R.mipmap.ic_launcher_integrated_mint
+    "integrated_lightblue" -> R.mipmap.ic_launcher_integrated_lightblue
+    else -> R.mipmap.ic_launcher_monoline_mint
 }

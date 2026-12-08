@@ -1,3 +1,5 @@
 <resources>
     <string name="app_name">M Download</string>
+    <string name="ownership_notice">© 2027 Moamen Mekki. All rights reserved.</string>
+    <string name="license_notice">GPL-3.0. The bundled yt-dlp engine is GPL-3.0, so M Download is released under the same license.</string>
 </resources>

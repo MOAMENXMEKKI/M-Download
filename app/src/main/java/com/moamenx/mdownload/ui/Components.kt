@@ -7,6 +7,7 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -64,15 +65,17 @@ fun SectionLabel(text: String, modifier: Modifier = Modifier, color: Color = Mat
 
 @Composable
 fun FrostedCard(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    val style = LocalCardStyle.current
     Box(
         modifier = modifier
             .fillMaxWidth()
             .shadow(
-                elevation = 18.dp,
+                elevation = style.elevation,
                 shape = CardShape,
                 ambientColor = Color(0x1A6B5CFF),
                 spotColor = Color(0x1F4E8CFF)
             )
+            .then(if (style.hairline) Modifier.border(1.dp, MaterialTheme.colorScheme.outline, CardShape) else Modifier)
             .clip(CardShape)
             .background(MaterialTheme.colorScheme.surface)
     ) {
@@ -127,7 +130,7 @@ fun PasteCard(
                     Icon(
                         imageVector = Glyphs.link,
                         contentDescription = null,
-                        tint = AccentStart,
+                        tint = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.size(18.dp)
                     )
                 }
@@ -144,7 +147,7 @@ fun PasteCard(
                         value = value,
                         onValueChange = onValueChange,
                         textStyle = MaterialTheme.typography.bodyMedium.copy(color = MaterialTheme.colorScheme.onSurface),
-                        cursorBrush = SolidColor(AccentStart),
+                        cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
                         maxLines = 2,
                         modifier = Modifier.fillMaxWidth()
                     )
@@ -156,7 +159,7 @@ fun PasteCard(
             Text(
                 text = "PASTE FROM CLIPBOARD",
                 style = MaterialTheme.typography.labelSmall,
-                color = AccentStart,
+                color = MaterialTheme.colorScheme.primary,
                 modifier = Modifier
                     .clip(RoundedCornerShape(50))
                     .clickable(onClick = onPaste)
@@ -176,7 +179,7 @@ fun GradientCircleButton(onClick: () -> Unit, icon: ImageVector, enabled: Boolea
             .size(44.dp)
             .scale(scale)
             .clip(RoundedCornerShape(16.dp))
-            .background(AccentBrush)
+            .background(LocalAccentBrush.current)
             .clickable(enabled = enabled, interactionSource = interaction, indication = null, onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
@@ -195,7 +198,7 @@ fun GradientButton(text: String, enabled: Boolean = true, onClick: () -> Unit) {
     val pressed by interaction.collectIsPressedAsState()
     val scale by animateFloatAsState(if (pressed) 0.98f else 1f, label = "press")
     val quiet = MaterialTheme.colorScheme.surfaceVariant
-    val fill = if (enabled) AccentBrush else Brush.linearGradient(listOf(quiet, quiet))
+    val fill = if (enabled) LocalAccentBrush.current else Brush.linearGradient(listOf(quiet, quiet))
     Box(
         modifier = Modifier
             .fillMaxWidth()
@@ -285,16 +288,20 @@ fun GradientProgress(fraction: Float, modifier: Modifier = Modifier) {
                 .fillMaxWidth(animated)
                 .fillMaxHeight()
                 .clip(RoundedCornerShape(3.dp))
-                .background(AccentBrush)
+                .background(LocalAccentBrush.current)
         )
     }
 }
 
-internal fun kindGradient(kind: DownloadKind): Brush = when (kind) {
-    DownloadKind.VIDEO -> Brush.linearGradient(listOf(Color(0xFF7B5CFF), Color(0xFF4E8CFF)))
-    DownloadKind.AUDIO -> Brush.linearGradient(listOf(Color(0xFFFF8A6B), Color(0xFFFF5C8A)))
-    DownloadKind.IMAGE -> Brush.linearGradient(listOf(Color(0xFF3FD0C9), Color(0xFF4E8CFF)))
-    DownloadKind.FILE -> Brush.linearGradient(listOf(Color(0xFFB9BECF), Color(0xFF8A8C9B)))
+@Composable
+internal fun kindGradient(kind: DownloadKind): Brush {
+    val palette = LocalKindPalette.current
+    return when (kind) {
+        DownloadKind.VIDEO -> palette.video
+        DownloadKind.AUDIO -> palette.audio
+        DownloadKind.IMAGE -> palette.image
+        DownloadKind.FILE -> palette.file
+    }
 }
 
 internal fun kindIcon(kind: DownloadKind): ImageVector = when (kind) {
@@ -361,7 +368,7 @@ fun TaskRow(
     Column(
         Modifier
             .fillMaxWidth()
-            .shadow(12.dp, RoundedCornerShape(24.dp), ambientColor = Color(0x126B5CFF), spotColor = Color(0x144E8CFF))
+            .shadow(LocalCardStyle.current.elevation, RoundedCornerShape(24.dp), ambientColor = Color(0x126B5CFF), spotColor = Color(0x144E8CFF))
             .clip(RoundedCornerShape(24.dp))
             .background(MaterialTheme.colorScheme.surface)
     ) {
@@ -395,7 +402,7 @@ fun TaskRow(
                     Text(
                         text = if (task.state == TaskState.DOWNLOADING) "${task.progress}%" else "...",
                         style = MaterialTheme.typography.titleMedium,
-                        color = AccentStart
+                        color = MaterialTheme.colorScheme.primary
                     )
                 TaskState.COMPLETED ->
                     Box(
@@ -460,7 +467,7 @@ private fun RowAction(text: String, onClick: () -> Unit) {
     Text(
         text = text,
         style = MaterialTheme.typography.labelSmall,
-        color = AccentStart,
+        color = MaterialTheme.colorScheme.primary,
         modifier = Modifier
             .clip(RoundedCornerShape(50))
             .clickable(onClick = onClick)
@@ -510,7 +517,7 @@ private fun DockItem(label: String, active: Boolean, onClick: () -> Unit) {
             Modifier
                 .size(if (active) 5.dp else 0.dp)
                 .clip(CircleShape)
-                .background(AccentStart)
+                .background(MaterialTheme.colorScheme.primary)
         )
     }
 }

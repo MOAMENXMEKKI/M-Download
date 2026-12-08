@@ -284,7 +284,7 @@ private fun FormatRow(title: String, subtitle: String, selected: Boolean, onClic
             .background(if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface)
             .border(
                 width = if (selected) 1.5.dp else 1.dp,
-                color = if (selected) AccentStart else MaterialTheme.colorScheme.outline,
+                color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
                 shape = shape
             )
             .clickable(onClick = onClick)
@@ -295,7 +295,7 @@ private fun FormatRow(title: String, subtitle: String, selected: Boolean, onClic
             Modifier
                 .size(34.dp)
                 .clip(RoundedCornerShape(12.dp))
-                .background(if (selected) AccentBrush else AccentBrush),
+                .background(LocalAccentBrush.current),
             contentAlignment = Alignment.Center
         ) {
             Icon(
@@ -323,7 +323,7 @@ private fun FormatRow(title: String, subtitle: String, selected: Boolean, onClic
                 Modifier
                     .size(18.dp)
                     .clip(CircleShape)
-                    .background(AccentStart),
+                    .background(MaterialTheme.colorScheme.primary),
                 contentAlignment = Alignment.Center
             ) {
                 Box(

@@ -8,11 +8,14 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.moamenx.mdownload.data.DownloadKind
 import com.moamenx.mdownload.data.DownloadTask
+import com.moamenx.mdownload.data.Prefs
 import com.moamenx.mdownload.data.TaskState
 import com.moamenx.mdownload.data.TaskStore
 import com.moamenx.mdownload.download.DownloadQueue
 import com.moamenx.mdownload.download.LinkInfo
 import com.moamenx.mdownload.download.YtDlpEngine
+import com.moamenx.mdownload.util.IconSwitcher
+import com.moamenx.mdownload.util.LinkKinds
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -213,6 +216,86 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
 
     fun clearNote() {
         note = ""
+    }
+
+    var theme by mutableStateOf(ThemeChoice.from(Prefs.themeName))
+        private set
+
+    var iconName by mutableStateOf(Prefs.iconName)
+        private set
+
+    fun chooseIcon(name: String) {
+        iconName = name
+        IconSwitcher.apply(getApplication(), name)
+    }
+
+    fun chooseTheme(choice: ThemeChoice) {
+        theme = choice
+        Prefs.themeName = choice.id
+    }
+
+    // Header photo, stored as a scale plus a focus offset in fractions of the frame.
+    var headerPath by mutableStateOf("")
+        private set
+    var headerScale by mutableStateOf(1f)
+        private set
+    var headerFocusX by mutableStateOf(0f)
+        private set
+    var headerFocusY by mutableStateOf(0f)
+        private set
+
+    init {
+        headerPath = Prefs.headerPath
+        headerScale = Prefs.headerScale
+        headerFocusX = Prefs.headerFocusX
+        headerFocusY = Prefs.headerFocusY
+    }
+
+    fun setHeaderPhoto(path: String) {
+        Prefs.headerPath = path
+        saveHeaderPlacement(1f, 0f, 0f)
+        headerPath = path
+    }
+
+    fun saveHeaderPlacement(scale: Float, focusX: Float, focusY: Float) {
+        Prefs.headerScale = scale
+        Prefs.headerFocusX = focusX
+        Prefs.headerFocusY = focusY
+        headerScale = scale
+        headerFocusX = focusX
+        headerFocusY = focusY
+    }
+
+    fun removeHeaderPhoto() {
+        Prefs.headerPath = ""
+        headerPath = ""
+        saveHeaderPlacement(1f, 0f, 0f)
+    }
+
+    /**
+     * Takes a link from the clipboard and starts it without asking: the kind is detected
+     * from the link, the mode follows, and the queue starts. Skips a link that is already
+     * queued, running or finished, and skips anything that does not look like media.
+     */
+    fun autoIntake(link: String): Boolean {
+        val clean = link.trim()
+        if (clean.isEmpty()) return false
+        if (!LinkKinds.worthTaking(clean)) return false
+        if (Prefs.lastIntake == clean) return false
+        val busy = tasks.value.any { it.url == clean && (it.state.isActive || it.state == TaskState.COMPLETED) }
+        if (busy) return false
+        val detected = LinkKinds.detect(clean)
+        kind = detected
+        quality = "best"
+        url = ""
+        clearResolved()
+        Prefs.lastIntake = clean
+        val task = DownloadTask(id = 0, url = clean, title = hostLabel(clean), kind = detected, quality = "best")
+        viewModelScope.launch {
+            TaskStore.add(task)
+            DownloadQueue.start(getApplication())
+        }
+        return true
     }
 
     private fun clearResolved() {

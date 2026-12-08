@@ -16,12 +16,15 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.ui.Modifier
 import androidx.core.content.ContextCompat
+import android.widget.Toast
 import com.moamenx.mdownload.data.DownloadTask
+import com.moamenx.mdownload.data.Prefs
 import com.moamenx.mdownload.download.MediaPublisher
 import com.moamenx.mdownload.ui.AppShell
 import com.moamenx.mdownload.ui.HomeViewModel
 import com.moamenx.mdownload.ui.MDownloadTheme
 import com.moamenx.mdownload.util.Notifications
+import com.moamenx.mdownload.util.QuickIntake
 
 class MainActivity : ComponentActivity() {
 
@@ -33,10 +36,11 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         Notifications.ensureChannel(this)
+        QuickIntake.post(this)
         askForNotificationPermission()
         handleIncomingIntent(intent)
         setContent {
-            MDownloadTheme(darkTheme = false) {
+            MDownloadTheme(choice = viewModel.theme) {
                 Surface(
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background
@@ -58,7 +62,12 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
-        offerClipboardLink()
+        val forced = intent?.getBooleanExtra(QuickIntake.EXTRA_INTAKE, false) == true
+        if (forced) {
+            intent?.removeExtra(QuickIntake.EXTRA_INTAKE)
+            Prefs.lastIntake = ""
+        }
+        takeClipboardLink()
     }
 
     private fun handleIncomingIntent(intent: Intent?) {
@@ -71,15 +80,18 @@ class MainActivity : ComponentActivity() {
 
     /**
      * Android only hands the clipboard to an app that is in the foreground (API 29+), so this
-     * runs on resume and never from a background service. The prompt is an offer, not a read.
+     * runs on resume and never from a background service. A link that looks like media starts
+     * downloading straight away; the kind decides the mode.
      */
-    private fun offerClipboardLink() {
+    private fun takeClipboardLink() {
         val manager = getSystemService(ClipboardManager::class.java) ?: return
         val clip = manager.primaryClip ?: return
         if (clip.itemCount == 0) return
         val text = clip.getItemAt(0).coerceToText(this)?.toString().orEmpty()
         val link = Regex("https?://\\S+").find(text)?.value ?: return
-        viewModel.offerClipboard(link)
+        if (viewModel.autoIntake(link)) {
+            Toast.makeText(this, "Started from the clipboard", Toast.LENGTH_SHORT).show()
+        }
     }
 
     private fun askForNotificationPermission() {

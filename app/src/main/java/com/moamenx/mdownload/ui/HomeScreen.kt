@@ -44,6 +44,8 @@ fun HomeScreen(
     vm: HomeViewModel,
     onOpen: (DownloadTask) -> Unit,
     onPaste: () -> Unit,
+    onPickHeader: () -> Unit,
+    onAdjustHeader: () -> Unit,
     contentPadding: PaddingValues
 ) {
     val tasks by vm.tasks.collectAsStateWithLifecycle()
@@ -67,6 +69,17 @@ fun HomeScreen(
         contentPadding = contentPadding,
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
+        item {
+            HeaderBand(
+                path = vm.headerPath,
+                scale = vm.headerScale,
+                focusX = vm.headerFocusX,
+                focusY = vm.headerFocusY,
+                onPick = onPickHeader,
+                onAdjust = onAdjustHeader
+            )
+        }
+
         item { Header(subtitle) }
 
         vm.clipboardLink?.let { link ->
@@ -145,7 +158,7 @@ private fun Header(subtitle: String) {
             Modifier
                 .size(44.dp)
                 .clip(RoundedCornerShape(15.dp))
-                .background(AccentBrush),
+                .background(LocalAccentBrush.current),
             contentAlignment = Alignment.Center
         ) {
             Text(
@@ -177,7 +190,7 @@ private fun Header(subtitle: String) {
             Text(
                 text = "MM",
                 style = MaterialTheme.typography.labelSmall,
-                color = AccentStart
+                color = MaterialTheme.colorScheme.primary
             )
         }
     }
@@ -197,7 +210,7 @@ private fun ClipboardCard(link: String, onUse: () -> Unit, onDismiss: () -> Unit
                 Icon(
                     imageVector = Glyphs.link,
                     contentDescription = null,
-                    tint = AccentStart,
+                    tint = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.size(16.dp)
                 )
             }
@@ -217,7 +230,7 @@ private fun ClipboardCard(link: String, onUse: () -> Unit, onDismiss: () -> Unit
             Text(
                 text = "USE",
                 style = MaterialTheme.typography.labelSmall,
-                color = AccentStart,
+                color = MaterialTheme.colorScheme.primary,
                 modifier = Modifier
                     .clip(RoundedCornerShape(50))
                     .clickable(onClick = onUse)

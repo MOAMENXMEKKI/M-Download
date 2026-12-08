@@ -91,7 +91,7 @@ fun BrowserScreen(
                     onValueChange = onAddressChange,
                     singleLine = true,
                     textStyle = MaterialTheme.typography.bodySmall.copy(color = MaterialTheme.colorScheme.onSurface),
-                    cursorBrush = SolidColor(AccentStart),
+                    cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Go),
                     keyboardActions = KeyboardActions(onGo = { onGo() }),
                     modifier = Modifier.fillMaxWidth()
@@ -101,7 +101,7 @@ fun BrowserScreen(
                 Spacer(Modifier.width(6.dp))
                 CircularProgressIndicator(
                     modifier = Modifier.size(14.dp),
-                    color = AccentStart,
+                    color = MaterialTheme.colorScheme.primary,
                     strokeWidth = 1.5.dp
                 )
             }

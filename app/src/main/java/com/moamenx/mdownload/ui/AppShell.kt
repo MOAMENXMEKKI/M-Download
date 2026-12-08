@@ -11,6 +11,9 @@ import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
@@ -25,6 +28,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -35,6 +39,10 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.moamenx.mdownload.data.DownloadTask
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.io.File
 
 private const val TAB_HOME = "home"
 private const val TAB_BROWSE = "browse"
@@ -49,6 +57,19 @@ fun AppShell(
 ) {
     val context = LocalContext.current
     var tab by rememberSaveable { mutableStateOf(TAB_HOME) }
+    val scope = rememberCoroutineScope()
+    var adjustingHeader by remember { mutableStateOf(false) }
+    val pickHeader = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        if (uri != null) {
+            scope.launch {
+                val saved = withContext(Dispatchers.IO) { copyHeaderPhoto(context, uri) }
+                if (saved != null) {
+                    vm.setHeaderPhoto(saved.absolutePath)
+                    adjustingHeader = true
+                }
+            }
+        }
+    }
 
     val address = remember { mutableStateOf(START_URL) }
     val pageUrl = remember { mutableStateOf("") }
@@ -142,6 +163,10 @@ fun AppShell(
                 HomeScreen(
                     vm = vm,
                     onOpen = onOpen,
+                    onPickHeader = {
+                        pickHeader.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                    },
+                    onAdjustHeader = { adjustingHeader = true },
                     onPaste = {
                         val link = readClipboard()
                         if (link != null) {
@@ -190,6 +215,20 @@ fun AppShell(
                 .padding(horizontal = 20.dp, vertical = 12.dp)
         )
 
+        if (adjustingHeader && vm.headerPath.isNotBlank()) {
+            HeaderAdjustSheet(
+                path = vm.headerPath,
+                scale = vm.headerScale,
+                focusX = vm.headerFocusX,
+                focusY = vm.headerFocusY,
+                onCancel = { adjustingHeader = false },
+                onSave = { scale, focusX, focusY ->
+                    vm.saveHeaderPlacement(scale, focusX, focusY)
+                    adjustingHeader = false
+                }
+            )
+        }
+
         if (vm.sheetOpen) {
             ResolveSheet(
                 vm = vm,
@@ -207,18 +246,29 @@ fun AppShell(
 
 @Composable
 private fun AuroraBackdrop() {
-    Box(Modifier.fillMaxSize().background(auroraBrush())) {
+    val aurora = LocalAurora.current ?: return
+    val base = MaterialTheme.colorScheme.background
+    Box(Modifier.fillMaxSize().background(aurora)) {
         Box(
             Modifier
                 .fillMaxSize()
                 .background(
                     Brush.verticalGradient(
-                        0f to Color(0x00F5F6FB),
-                        0.32f to Color(0x66F5F6FB),
-                        0.62f to Color(0xE6F5F6FB),
-                        1f to Color(0xFFF5F6FB)
+                        0f to base.copy(alpha = 0f),
+                        0.32f to base.copy(alpha = 0.4f),
+                        0.62f to base.copy(alpha = 0.9f),
+                        1f to base
                     )
                 )
         )
     }
 }
+
+/** Copies the picked photo into app storage so the choice survives the picker's grant. */
+private fun copyHeaderPhoto(context: android.content.Context, uri: Uri): File? = runCatching {
+    val target = File(context.filesDir, "header_photo.jpg")
+    context.contentResolver.openInputStream(uri)?.use { input ->
+        target.outputStream().use { output -> input.copyTo(output) }
+    }
+    target
+}.getOrNull()

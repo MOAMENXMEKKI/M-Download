@@ -30,6 +30,11 @@ data class FormatOption(
 
 class HomeViewModel(app: Application) : AndroidViewModel(app) {
 
+    private companion object {
+        /** How long the same clipboard link counts as the same copy. */
+        const val INTAKE_WINDOW_MS = 20_000L
+    }
+
     val tasks = TaskStore.tasks
 
     var url by mutableStateOf("")
@@ -105,6 +110,9 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
     fun onUrlChange(value: String) {
         url = value
         clearResolved()
+        // An emptied field means the last clipboard link is finished with, so the same link
+        // can be taken again straight away.
+        if (value.isBlank()) forgetIntake()
     }
 
     fun onKindChange(value: DownloadKind) {
@@ -208,13 +216,25 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
         val clean = link.trim()
         if (clean.isEmpty()) return false
         if (!LinkKinds.worthTaking(clean)) return false
-        if (Prefs.lastIntake == clean) return false
-        if (url.isNotBlank() || resolving) return false
+        // Already showing this exact link, or busy with one: leave the field alone.
+        if (clean == url.trim()) return false
+        if (resolving) return false
         if (tasks.value.any { it.state.isActive }) return false
-        if (tasks.value.any { it.url == clean && it.state == TaskState.COMPLETED }) return false
+        // The same copy read twice in a row (resume and focus both fire) is skipped, but the
+        // same link copied again later is taken, because the dedupe is time bound.
+        val sameCopy = Prefs.lastIntake == clean &&
+            System.currentTimeMillis() - Prefs.lastIntakeAt < INTAKE_WINDOW_MS
+        if (sameCopy) return false
         Prefs.lastIntake = clean
+        Prefs.lastIntakeAt = System.currentTimeMillis()
         openFor(clean)
         return true
+    }
+
+    /** Forgets the last clipboard link, so taking it again later is not treated as a repeat. */
+    fun forgetIntake() {
+        Prefs.lastIntake = ""
+        Prefs.lastIntakeAt = 0L
     }
 
     fun chooseAutoDownload(enabled: Boolean) {
@@ -228,8 +248,9 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun chooseIcon(name: String) {
+        // A launcher that refuses the alias change must not take the screen down with it.
+        runCatching { IconSwitcher.apply(getApplication(), name) }
         iconName = name
-        IconSwitcher.apply(getApplication(), name)
     }
 
     fun setHeaderPhoto(path: String) {

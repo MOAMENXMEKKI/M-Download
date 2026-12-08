@@ -71,6 +71,14 @@ object Prefs {
     private const val KEY_HEADER_FY = "header_fy"
     private const val KEY_THEME = "theme"
     private const val KEY_ICON = "icon"
+    /** When the last clipboard link was taken, so the same copy is not read twice. */
+    var lastIntakeAt: Long
+        get() = if (ready()) sp.getLong(KEY_LAST_INTAKE_AT, 0L) else 0L
+        set(value) {
+            if (ready()) sp.edit().putLong(KEY_LAST_INTAKE_AT, value).apply()
+        }
+
     private const val KEY_LAST_INTAKE = "last_intake"
+    private const val KEY_LAST_INTAKE_AT = "last_intake_at"
     private const val KEY_AUTO_DOWNLOAD = "auto_download"
 }

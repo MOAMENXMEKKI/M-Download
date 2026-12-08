@@ -155,16 +155,37 @@ fun PasteCard(
                 Spacer(Modifier.width(8.dp))
                 GradientCircleButton(onClick = onSubmit, icon = Glyphs.download)
             }
-            Spacer(Modifier.height(8.dp))
-            Text(
-                text = "PASTE FROM CLIPBOARD",
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier
-                    .clip(RoundedCornerShape(50))
-                    .clickable(onClick = onPaste)
-                    .padding(horizontal = 8.dp, vertical = 10.dp)
-            )
+            Spacer(Modifier.height(10.dp))
+            // Always visible, so a blocked automatic clipboard read is never a dead end.
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Row(
+                    Modifier
+                        .clip(RoundedCornerShape(50))
+                        .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.14f))
+                        .clickable(onClick = onPaste)
+                        .padding(horizontal = 12.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        imageVector = Glyphs.copy,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(14.dp)
+                    )
+                    Spacer(Modifier.width(6.dp))
+                    Text(
+                        text = "PASTE FROM CLIPBOARD",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                }
+                Spacer(Modifier.width(10.dp))
+                Text(
+                    text = "or share a link to M Download",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
         }
     }
 }

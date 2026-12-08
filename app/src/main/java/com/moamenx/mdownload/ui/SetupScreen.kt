@@ -1,5 +1,6 @@
 package com.moamenx.mdownload.ui
 
+import android.graphics.BitmapFactory
 import androidx.compose.foundation.background
 import com.moamenx.mdownload.util.IconSwitcher
 import androidx.compose.foundation.clickable
@@ -33,6 +34,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import com.moamenx.mdownload.R
+import androidx.compose.runtime.remember
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.unit.dp
 
 @Composable
@@ -361,12 +364,7 @@ private fun IconPickerCard(vm: HomeViewModel) {
                                 )
                                 .clickable { vm.chooseIcon(variant) }
                         ) {
-                            Image(
-                                painter = painterResource(iconRes(variant)),
-                                contentDescription = null,
-                                contentScale = ContentScale.Crop,
-                                modifier = Modifier.fillMaxSize()
-                            )
+                            IconPreview(variant)
                         }
                     }
                 }
@@ -375,9 +373,45 @@ private fun IconPickerCard(vm: HomeViewModel) {
     }
 }
 
-private fun iconRes(variant: String): Int = when (variant) {
-    "monoline_lightblue" -> R.mipmap.ic_launcher_monoline_lightblue
-    "integrated_mint" -> R.mipmap.ic_launcher_integrated_mint
-    "integrated_lightblue" -> R.mipmap.ic_launcher_integrated_lightblue
-    else -> R.mipmap.ic_launcher_monoline_mint
+/**
+ * Launcher icons are adaptive drawables on API 26 and newer, and Compose cannot build a
+ * painter from one of those. Asking it to used to throw the moment this screen opened, so
+ * the preview draws the plain foreground bitmap over the variant colour and falls back to
+ * the colour alone if even that fails.
+ */
+@Composable
+private fun IconPreview(variant: String) {
+    val context = LocalContext.current
+    val bitmap = remember(variant) {
+        runCatching {
+            BitmapFactory.decodeResource(context.resources, foregroundRes(variant))?.asImageBitmap()
+        }.getOrNull()
+    }
+    Box(
+        Modifier
+            .fillMaxSize()
+            .background(iconBackground(variant)),
+        contentAlignment = Alignment.Center
+    ) {
+        if (bitmap != null) {
+            Image(
+                bitmap = bitmap,
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize()
+            )
+        }
+    }
+}
+
+private fun foregroundRes(variant: String): Int = when (variant) {
+    "monoline_lightblue" -> R.mipmap.ic_launcher_monoline_lightblue_foreground
+    "integrated_mint" -> R.mipmap.ic_launcher_integrated_mint_foreground
+    "integrated_lightblue" -> R.mipmap.ic_launcher_integrated_lightblue_foreground
+    else -> R.mipmap.ic_launcher_monoline_mint_foreground
+}
+
+private fun iconBackground(variant: String): Color = when (variant) {
+    "monoline_lightblue", "integrated_lightblue" -> Color(0xFFBEE7F5)
+    else -> Color(0xFFBFF0DC)
 }

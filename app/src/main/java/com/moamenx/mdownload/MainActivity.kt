@@ -64,9 +64,20 @@ class MainActivity : ComponentActivity() {
         val forced = intent?.getBooleanExtra(QuickIntake.EXTRA_INTAKE, false) == true
         if (forced) {
             intent?.removeExtra(QuickIntake.EXTRA_INTAKE)
-            Prefs.lastIntake = ""
+            viewModel.forgetIntake()
         }
         takeClipboardLink()
+    }
+
+    /**
+     * Coming back from the browser does not always produce a resume (the app can stay
+     * resumed behind a translucent activity), so the window regaining focus is the second
+     * chance to read the clipboard. Android 10 and newer only allow that read while the app
+     * is in the foreground, which is exactly this moment.
+     */
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus) takeClipboardLink()
     }
 
     private fun handleIncomingIntent(intent: Intent?) {

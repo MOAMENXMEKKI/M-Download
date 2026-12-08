@@ -1,14 +1,15 @@
 package com.moamenx.mdownload.download
 
-import okhttp3.OkHttpClient
 import okhttp3.Request
-import java.util.concurrent.TimeUnit
+import org.json.JSONObject
 
 /**
- * TikTok's own web page carries the playable file address in the page source, and it hands
- * that page to a normal phone browser. The embedded engine's API route is the part TikTok
- * keeps closing, so TikTok is read here directly: real page, real file address, then the
- * plain downloader fetches it. The engine stays as the fallback.
+ * TikTok's own page carries the item as JSON: the post id, the author, and the file
+ * addresses. The page the app reads with a phone browser identity gives the play stream,
+ * which is the clean file. The download stream is the copy TikTok stamps with its logo and
+ * the author's handle, so it is only used when nothing else answers. The bitrate list on the
+ * desktop page names the same streams with their bitrates; the highest bitrate entry is the
+ * one to take.
  */
 object TikTok {
 
@@ -25,6 +26,9 @@ object TikTok {
     var lastTrace: String = ""
         private set
 
+    private const val DESKTOP_USER_AGENT =
+        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 " +
+            "(KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36"
 
     private val playAddr = Regex("\"playAddr\":\"([^\"]+)\"")
     private val downloadAddr = Regex("\"downloadAddr\":\"([^\"]+)\"")
@@ -34,6 +38,18 @@ object TikTok {
     private val ogTitle = Regex("<meta property=\"og:title\" content=\"([^\"]*)\"")
     private val imageUrl = Regex("\"url\":\"(https:[^\"]+?)\"")
     private val handleInUrl = Regex("tiktok\\.com/@([A-Za-z0-9_.]+)")
+    private val idInUrl = Regex("/video/(\\d+)")
+
+    /** One post, as the page describes it. */
+    private data class Item(
+        val id: String,
+        val author: String,
+        val title: String,
+        val cover: String,
+        /** File addresses in the order they should be tried: clean first, stamped last. */
+        val candidates: List<String>,
+        val hasBitrates: Boolean
+    )
 
     fun isTikTok(url: String): Boolean {
         val host = runCatching { java.net.URI(url.trim()).host.orEmpty().lowercase() }.getOrDefault("")
@@ -49,30 +65,142 @@ object TikTok {
             return null
         }
 
-        val play = playAddr.find(html)?.groupValues?.get(1)?.let(::unescape)
-        val download = downloadAddr.find(html)?.groupValues?.get(1)?.let(::unescape)
+        var item = parseItem(html, page.url)
+        // The phone page carries the play stream but not the bitrate list. One extra read of
+        // the same post on the desktop page, which does carry it, so the highest bitrate
+        // entry is known rather than assumed.
+        if (item != null && !item.hasBitrates && item.id.isNotBlank() && item.author.isNotBlank()) {
+            val canonical = "https://www.tiktok.com/@${item.author}/video/${item.id}"
+            val desk = runCatching { fetch(canonical, DESKTOP_USER_AGENT) }.getOrNull()
+            val richer = desk?.let { parseItem(it.html, it.url) }
+            if (richer != null && richer.hasBitrates && richer.candidates.isNotEmpty()) item = richer
+        }
 
-        val title = ogTitle.find(html)?.groupValues?.get(1)?.let(::unescape)?.trim().orEmpty()
-            .ifBlank { desc.find(html)?.groupValues?.get(1)?.let(::unescape)?.trim().orEmpty() }
-        // The handle in the address is the post's own author; the page also mentions others.
-        val who = handleInUrl.find(url)?.groupValues?.get(1)
-            ?: author.find(html)?.groupValues?.get(1).orEmpty()
-        val art = cover.find(html)?.groupValues?.get(1)?.let(::unescape).orEmpty()
+        if (item != null && item.candidates.isNotEmpty()) {
+            val live = firstThatAnswers(item.candidates, page.url)
+            if (live == null) return null
+            return Media(
+                mediaUrl = live,
+                title = item.title.ifBlank {
+                    ogTitle.find(html)?.groupValues?.get(1)?.let(::unescape)?.trim().orEmpty()
+                },
+                author = item.author,
+                coverUrl = item.cover,
+                isVideo = true,
+                videoId = item.id
+            )
+        }
 
-        // The bigger file first: downloadAddr is the full quality version, playAddr the player one.
-        val candidates = listOfNotNull(download, play).filter { it.startsWith("http") }
-        if (candidates.isNotEmpty()) {
-            val live = firstThatAnswers(candidates, url)
-            val id = Regex("/video/(\\d+)").find(page?.url.orEmpty())?.groupValues?.get(1)
-                ?: Regex("/video/(\\d+)").find(url)?.groupValues?.get(1).orEmpty()
-            if (live != null) return Media(live, title, who, art, isVideo = true, videoId = id)
-            return null
+        // The page's JSON was not where it usually is: read the addresses as plain text,
+        // clean stream first, and keep going rather than fail.
+        val loose = listOfNotNull(
+            playAddr.find(html)?.groupValues?.get(1)?.let(::unescape),
+            downloadAddr.find(html)?.groupValues?.get(1)?.let(::unescape)
+        ).filter { it.startsWith("http") }
+        if (loose.isNotEmpty()) {
+            val live = firstThatAnswers(loose, page.url) ?: return null
+            val who = handleInUrl.find(url)?.groupValues?.get(1)
+                ?: author.find(html)?.groupValues?.get(1).orEmpty()
+            val id = idInUrl.find(page.url)?.groupValues?.get(1)
+                ?: idInUrl.find(url)?.groupValues?.get(1).orEmpty()
+            val title = ogTitle.find(html)?.groupValues?.get(1)?.let(::unescape)?.trim().orEmpty()
+                .ifBlank { desc.find(html)?.groupValues?.get(1)?.let(::unescape)?.trim().orEmpty() }
+            return Media(live, title, who, cover.find(html)?.groupValues?.get(1)?.let(::unescape).orEmpty(), true, id)
         }
 
         // A photo post: the page lists its images instead of a play address.
         val photo = imageUrl.find(html)?.groupValues?.get(1)?.let(::unescape)
         if (photo != null && photo.startsWith("http")) {
-            return Media(photo, title, who, photo, isVideo = false)
+            return Media(photo, "", handleInUrl.find(url)?.groupValues?.get(1).orEmpty(), photo, isVideo = false)
+        }
+        return null
+    }
+
+    /** The post object out of the page's rehydration JSON, or the first itemStruct it holds. */
+    private fun parseItem(html: String, pageUrl: String): Item? {
+        val obj = itemObject(html) ?: return null
+        return runCatching {
+            val id = obj.optString("id").ifBlank {
+                idInUrl.find(pageUrl)?.groupValues?.get(1).orEmpty()
+            }
+            val who = obj.optJSONObject("author")?.optString("uniqueId").orEmpty()
+            val video = obj.optJSONObject("video")
+            val candidates = mutableListOf<String>()
+            val bits = video?.optJSONArray("bitrateInfo")
+            if (bits != null) {
+                // Highest bitrate first. This is the clean stream, not the stamped download.
+                (0 until bits.length())
+                    .mapNotNull { bits.optJSONObject(it) }
+                    .sortedByDescending { it.optInt("Bitrate") }
+                    .forEach { entry ->
+                        entry.optJSONObject("PlayAddr")?.optJSONArray("UrlList")?.let { list ->
+                            if (list.length() > 0) candidates.add(list.optString(0))
+                        }
+                    }
+            }
+            listOf("playAddr", "downloadAddr").forEach { key ->
+                val value = video?.optString(key).orEmpty()
+                if (value.isNotBlank()) candidates.add(value)
+            }
+            Item(
+                id = id,
+                author = who,
+                title = obj.optString("desc"),
+                cover = video?.optString("originCover").orEmpty(),
+                candidates = candidates.filter { it.startsWith("http") }.distinct(),
+                hasBitrates = bits != null && bits.length() > 0
+            )
+        }.getOrNull()
+    }
+
+    /** Digs the post object out of whichever page shape TikTok served. */
+    private fun itemObject(html: String): JSONObject? {
+        val scope = findObject(html, "__DEFAULT_SCOPE__")?.let {
+            runCatching { JSONObject(it) }.getOrNull()
+        }
+        if (scope != null) {
+            val holders = listOf("webapp.reflow.video.detail", "webapp.video-detail")
+            for (key in holders) {
+                val item = scope.optJSONObject(key)
+                    ?.optJSONObject("itemInfo")
+                    ?.optJSONObject("itemStruct")
+                if (item != null) return item
+            }
+        }
+        val direct = findObject(html, "itemStruct")?.let { runCatching { JSONObject(it) }.getOrNull() }
+        return direct
+    }
+
+    /** The raw JSON object that follows `"key":` in the page source, braces balanced. */
+    private fun findObject(html: String, key: String): String? {
+        val at = html.indexOf("\"$key\"")
+        if (at < 0) return null
+        val colon = html.indexOf(':', at)
+        if (colon < 0) return null
+        var start = colon + 1
+        while (start < html.length && html[start].isWhitespace()) start++
+        if (start >= html.length || html[start] != '{') return null
+        var depth = 0
+        var inString = false
+        var escaped = false
+        for (i in start until html.length) {
+            val c = html[i]
+            if (inString) {
+                when {
+                    escaped -> escaped = false
+                    c == '\\' -> escaped = true
+                    c == '"' -> inString = false
+                }
+            } else {
+                when (c) {
+                    '"' -> inString = true
+                    '{' -> depth++
+                    '}' -> {
+                        depth--
+                        if (depth == 0) return html.substring(start, i + 1)
+                    }
+                }
+            }
         }
         return null
     }
@@ -116,10 +244,10 @@ object TikTok {
 
     private data class Page(val html: String, val url: String)
 
-    private fun fetch(url: String): Page {
+    private fun fetch(url: String, userAgent: String = ShortLinks.MOBILE_USER_AGENT): Page {
         val request = Request.Builder()
             .url(url)
-            .header("User-Agent", ShortLinks.MOBILE_USER_AGENT)
+            .header("User-Agent", userAgent)
             .header("Accept-Language", ShortLinks.ACCEPT_LANGUAGE)
             .header("Accept", "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8")
             .build()

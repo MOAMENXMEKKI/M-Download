@@ -187,12 +187,14 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
                     directUrl = media.mediaUrl
                     resolvedTitle = media.title.ifBlank { if (media.isVideo) "TikTok video" else "TikTok photo" }
                     resolvedUploader = media.author
-                    resolvedFileName = Names.mediaFileName(
-                        author = media.author,
-                        id = media.videoId.ifBlank { idFromUrl(target) },
-                        site = "TikTok",
-                        extension = if (media.isVideo) "mp4" else "jpg"
-                    )
+                    val postId = media.videoId.ifBlank { idFromUrl(target) }
+                    val ending = if (media.isVideo) "mp4" else "jpg"
+                    resolvedFileName = if (media.author.isBlank()) {
+                        // No author on the page: the post id on its own still beats "download".
+                        "${postId.ifBlank { "tiktok" }}.$ending"
+                    } else {
+                        Names.mediaFileName(media.author, postId, "TikTok", ending)
+                    }
                     resolvedDuration = 0
                     note = ""
                     if (autoStart) download()
@@ -254,6 +256,10 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
             title = resolvedTitle.ifBlank { hostLabel(link) },
             kind = if (direct) DownloadKind.FILE else kind,
             quality = quality,
+            // The name worked out while the link was read. Without it the row and the file
+            // both fall back to the CDN's own idea of a name, which is no name at all.
+            fileName = resolvedFileName,
+            sourceUrl = link,
             thumbUrl = if (direct && kind != DownloadKind.AUDIO) directUrl else ""
         )
         viewModelScope.launch {
